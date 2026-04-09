@@ -1,0 +1,40 @@
+
+======================================================================
+  ACP DEMO — Product Order JSON (Appendix A scenario)
+  backend    = OpenAI-compatible(http://127.0.0.1:1234/v1, model=local-model)
+  noise_rate = 0.2
+======================================================================
+
+[19:35:47] [76056365] SESSION START        task=product_order_json
+[19:35:47] [76056365] FSM                  → NEGOTIATING
+[19:35:58] [76056365] CONTRACT ISSUED      Rev 0: Generate a valid product order JSON object with all required
+[19:35:58] [76056365] NEGOTIATING          Round 1
+[19:36:09] [76056365] INTERPRET            can_execute=True | Generate a valid product order JSON object with all required...
+[19:36:13] [76056365] APPROVE              The RespondingAgent's interpretation demonstrates a clear understanding of all c
+[19:36:13] [76056365] FSM                  → AGREED
+[19:36:13] [76056365] FSM                  → EXECUTING
+[19:36:13] [76056365] BEGIN_TASK           Contract Rev 0
+[19:36:13] [76056365] EXECUTING            Attempt 1
+[19:36:18] [76056365] FSM                  → VERIFYING
+[19:36:23] [76056365] VERIFY PASS          Output satisfies contract — issuing COMMIT
+[19:36:23] [76056365] FSM                  → COMMITTED
+[19:36:23] [76056365] SESSION END          state=COMMITTED | reason=CONTRACT_SATISFIED | steps=9 | retries=0 | tokens=654
+
+──────────────────────────────────────────────────────────────────────
+  SESSION COMPLETE
+  Result:          COMMITTED ✓
+  Steps:           9
+  Retries:         0
+  Error Objects:   0
+  Tokens Used:     654
+  Duration:        35.6s
+──────────────────────────────────────────────────────────────────────
+
+  CCS AUDIT TRAIL:
+  [19:35:47] SESSION_CREATED           INIT → INIT  Task: product_order_json
+  [19:35:47] STATE_CHANGE              INIT → NEGOTIATING  HELLO handshake accepted
+  [19:35:58] CONTRACT_SET              NEGOTIATING → NEGOTIATING  Rev 0: initial
+  [19:36:13] STATE_CHANGE              NEGOTIATING → AGREED  APPROVE after round 1
+  [19:36:13] STATE_CHANGE              AGREED → EXECUTING  BEGIN_TASK
+  [19:36:18] STATE_CHANGE              EXECUTING → VERIFYING  END_TASK attempt 1
+  [19:36:23] STATE_CHANGE              VERIFYING → COMMITTED  Contract satisfied

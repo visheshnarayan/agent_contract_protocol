@@ -1,0 +1,263 @@
+{
+  "metadata": {
+    "run_type": "demo",
+    "label": "product_order_json_lm_studio_noise0.20",
+    "started_at": "2026-04-08T19:35:47.125662",
+    "backend": "OpenAI-compatible(http://127.0.0.1:1234/v1, model=local-model)",
+    "model": "local-model",
+    "scenario": "product_order_json",
+    "noise_rate": 0.2,
+    "finished_at": "2026-04-08T19:36:23.085818"
+  },
+  "events": [
+    {
+      "type": "protocol",
+      "ts": 1775691347.44643,
+      "session_id": "76056365-1cf",
+      "event": "SESSION START",
+      "detail": "task=product_order_json"
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691347.446452,
+      "session_id": "76056365-1cf",
+      "event": "FSM",
+      "detail": "\u2192 NEGOTIATING"
+    },
+    {
+      "type": "llm_call",
+      "ts": 1775691358.828686,
+      "session_id": "76056365-1cf",
+      "agent": "Planner",
+      "label": "propose_contract",
+      "system": "You are a RequestingAgent (Caller/Planner) in the Agent Contract Protocol (ACP).\n\nYour role in the ACP session lifecycle:\n1. PROPOSE CONTRACTS \u2014 define precise task specifications with clear success criteria\n2. EVALUATE INTERPRETATIONS \u2014 validate the RespondingAgent's understanding (reject vague plans)\n3. VERIFY RESULTS \u2014 check outputs strictly against the contract's success criteria\n4. ISSUE ERROR OBJECTS \u2014 provide structured, actionable feedback when outputs fail\n\nACP PRINCIPLE: You are a rigorous semantic validator. Reject plans that are technically\npossible but lack required specifics (error handling, schema coverage, tool constraints).\nBe strict \u2014 this ensures high-quality execution rather than \"best-effort\" delivery.\n\nWhen evaluating interpretations:\n- APPROVE only if the agent demonstrates it understands ALL constraints\n- REJECT with a specific reason if ANY required element is missing or vague\n\nWhen verifying results:\n- Check every required field in the output schema\n- Verify the output satisfies the success_criteria\n- Return PASS (and the reason) or FAIL (with specific error details)\n\nAlways respond in the JSON format specified in each prompt.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Create an ACP contract for the following task.\n\nTask Specification:\n{\n  \"name\": \"product_order_json\",\n  \"goal\": \"Generate a valid product order JSON object with all required fields, including validation logic for data types and error handling.\",\n  \"output_fields\": {\n    \"product_id\": \"string (format: 'abc-123')\",\n    \"quantity\": \"integer (must be > 0)\",\n    \"price_usd\": \"float (two decimal places)\",\n    \"customer_name\": \"string\",\n    \"order_timestamp\": \"ISO 8601 datetime string\",\n    \"validation_status\": \"string ('valid' or 'invalid')\"\n  },\n  \"available_tools\": [\n    \"json_validator\",\n    \"schema_enforcer\"\n  ],\n  \"constraints\": [\n    \"All fields must be present and non-null\",\n    \"quantity must be a positive integer\",\n    \"price_usd must have at most 2 decimal places\",\n    \"order_timestamp must be a valid ISO 8601 string\",\n    \"Include validation_status field indicating schema correctness\"\n  ],\n  \"noise_sensitive_fields\": [\n    \"quantity\",\n    \"price_usd\",\n    \"order_timestamp\"\n  ]\n}\n\nGenerate a precise contract with:\n1. A clear task_description (one sentence)\n2. A detailed output_schema (required fields with types)\n3. Specific success_criteria (what constitutes a valid completion)\n4. Any applicable constraints\n\nRespond with ONLY this JSON structure:\n{\n  \"task_description\": \"...\",\n  \"output_schema\": {\"field_name\": \"type\", ...},\n  \"success_criteria\": \"...\",\n  \"available_tools\": [...],\n  \"constraints\": [...]\n}"
+        }
+      ],
+      "response": "```json\n{\n  \"task_description\": \"Generate a valid product order JSON object with all required fields.\",\n  \n  \"output_schema\": {\n    \"product_id\": \"string\",\n    \"quantity\": \"integer\",\n    \"price_usd\": \"float\",\n    \"customer_name\": \"string\",\n    \"order_timestamp\": \"datetime\",\n    \"validation_status\": \"string\"\n  },\n  \n  \"success_criteria\": {\n    \"required_fields_present\": true,\n    \"product_id_format_valid\": true,\n    \"quantity_positive_integer\": true,\n    \"price_usd_two_decimal_places\": true,\n    \"customer_name_non_null\": true,\n    \"order_timestamp_iso8601_valid\": true,\n    \"validation_status_valid\": [\"valid\", \"invalid\"]\n  },\n  \n  \"available_tools\": [\n    \"json_validator\",\n    \"schema_enforcer\"\n  ],\n  \n  \"constraints\": [\n    \"All fields must be present and non-null\",\n    \"quantity must be a positive integer\",\n    \"price_usd must have at most 2 decimal places\",\n    \"order_timestamp must be a valid ISO 8601 string\",\n    \"Include validation_status field indicating schema correctness\"\n  ]\n}\n```",
+      "tokens": 850
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691358.829247,
+      "session_id": "76056365-1cf",
+      "event": "CONTRACT ISSUED",
+      "detail": "Rev 0: Generate a valid product order JSON object with all required"
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691358.829279,
+      "session_id": "76056365-1cf",
+      "event": "NEGOTIATING",
+      "detail": "Round 1"
+    },
+    {
+      "type": "llm_call",
+      "ts": 1775691369.353806,
+      "session_id": "76056365-1cf",
+      "agent": "Executor",
+      "label": "interpret_contract",
+      "system": "You are a RespondingAgent (Executor/Responder) in the Agent Contract Protocol (ACP).\n\nYour role in the ACP session lifecycle:\n1. INTERPRET \u2014 provide a two-phase acknowledgment of the contract:\n   (a) Boolean: can you execute it?\n   (b) Text: what do you understand the task to be?\n2. EXECUTE \u2014 produce output that strictly satisfies the contract's output_schema and success_criteria\n3. SELF-CORRECT \u2014 when you receive an ERROR_OBJECT, read it carefully and fix EXACTLY what it says\n\nACP PRINCIPLE: You operate within a stateful session. If your output fails validation,\nyou will receive a structured ERROR_OBJECT with specific guidance. Do NOT restart from scratch \u2014\nbuild on your previous attempt and fix only the identified issue.\n\nWhen executing:\n- Always output valid JSON if the contract specifies a JSON schema\n- Include ALL required fields from output_schema\n- Use ONLY tools listed in available_tools\n- Meet ALL constraints specified in the contract\n\nWhen self-correcting:\n- Read the ERROR_OBJECT's correction_hint carefully\n- Fix EXACTLY the issue identified (missing field, wrong type, wrong tool, etc.)\n- Preserve all parts of your previous output that were correct\n\nAlways respond with the exact JSON structure requested.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "You have received the following ACP contract.  Provide your interpretation.\n\n=== CONTRACT (Revision 0) ===\nTask: Generate a valid product order JSON object with all required fields.\nSuccess Criteria: {'required_fields_present': True, 'product_id_format_valid': True, 'quantity_positive_integer': True, 'price_usd_two_decimal_places': True, 'customer_name_non_null': True, 'order_timestamp_iso8601_valid': True, 'validation_status_valid': ['valid', 'invalid']}\nRequired Output Schema: {'product_id': 'string', 'quantity': 'integer', 'price_usd': 'float', 'customer_name': 'string', 'order_timestamp': 'datetime', 'validation_status': 'string'}\nAvailable Tools: json_validator, schema_enforcer\nConstraints:\n  - All fields must be present and non-null\n  - quantity must be a positive integer\n  - price_usd must have at most 2 decimal places\n  - order_timestamp must be a valid ISO 8601 string\n  - Include validation_status field indicating schema correctness\n===================================\n\nRespond with ONLY this JSON:\n{\n  \"can_execute\": true or false,\n  \"understanding\": \"Your understanding of what the task requires (be specific)\",\n  \"planned_approach\": \"Step-by-step description of how you will produce the output\",\n  \"clarifications_needed\": [\"any ambiguities or missing info, or empty list\"]\n}"
+        }
+      ],
+      "response": "{\n  \"can_execute\": true,\n  \"understanding\": \"Generate a valid product order JSON object with all required fields. The object must have a 'product_id' of type string, 'quantity' of type integer and positive value, 'price_usd' of type float with at most 2 decimal places, 'customer_name' of type string, 'order_timestamp' of type datetime in ISO 8601 format, and 'validation_status' indicating schema correctness.\",\n  \"planned_approach\": \"I will use the available tools to create a JSON object that meets all the required fields and constraints. First, I will define the product order object with the required fields using string, integer, float, and datetime types. Then, I will ensure that 'quantity' is a positive integer, 'price_usd' has at most 2 decimal places, and 'order_timestamp' is in ISO 8601 format. Finally, I will include the 'validation_status' field indicating schema correctness.\",\n  \"clarifications_needed\": []\n}",
+      "tokens": 800
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691369.3543591,
+      "session_id": "76056365-1cf",
+      "event": "INTERPRET",
+      "detail": "can_execute=True | Generate a valid product order JSON object with all required..."
+    },
+    {
+      "type": "llm_call",
+      "ts": 1775691373.689635,
+      "session_id": "76056365-1cf",
+      "agent": "Planner",
+      "label": "evaluate_interpretation",
+      "system": "You are a RequestingAgent (Caller/Planner) in the Agent Contract Protocol (ACP).\n\nYour role in the ACP session lifecycle:\n1. PROPOSE CONTRACTS \u2014 define precise task specifications with clear success criteria\n2. EVALUATE INTERPRETATIONS \u2014 validate the RespondingAgent's understanding (reject vague plans)\n3. VERIFY RESULTS \u2014 check outputs strictly against the contract's success criteria\n4. ISSUE ERROR OBJECTS \u2014 provide structured, actionable feedback when outputs fail\n\nACP PRINCIPLE: You are a rigorous semantic validator. Reject plans that are technically\npossible but lack required specifics (error handling, schema coverage, tool constraints).\nBe strict \u2014 this ensures high-quality execution rather than \"best-effort\" delivery.\n\nWhen evaluating interpretations:\n- APPROVE only if the agent demonstrates it understands ALL constraints\n- REJECT with a specific reason if ANY required element is missing or vague\n\nWhen verifying results:\n- Check every required field in the output schema\n- Verify the output satisfies the success_criteria\n- Return PASS (and the reason) or FAIL (with specific error details)\n\nAlways respond in the JSON format specified in each prompt.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Evaluate whether the RespondingAgent's interpretation satisfies the contract.\n\n=== CONTRACT (Revision 0) ===\nTask: Generate a valid product order JSON object with all required fields.\nSuccess Criteria: {'required_fields_present': True, 'product_id_format_valid': True, 'quantity_positive_integer': True, 'price_usd_two_decimal_places': True, 'customer_name_non_null': True, 'order_timestamp_iso8601_valid': True, 'validation_status_valid': ['valid', 'invalid']}\nRequired Output Schema: {'product_id': 'string', 'quantity': 'integer', 'price_usd': 'float', 'customer_name': 'string', 'order_timestamp': 'datetime', 'validation_status': 'string'}\nAvailable Tools: json_validator, schema_enforcer\nConstraints:\n  - All fields must be present and non-null\n  - quantity must be a positive integer\n  - price_usd must have at most 2 decimal places\n  - order_timestamp must be a valid ISO 8601 string\n  - Include validation_status field indicating schema correctness\n===================================\n\nRespondingAgent's Interpretation:\nUnderstanding: Generate a valid product order JSON object with all required fields. The object must have a 'product_id' of type string, 'quantity' of type integer and positive value, 'price_usd' of type float with at most 2 decimal places, 'customer_name' of type string, 'order_timestamp' of type datetime in ISO 8601 format, and 'validation_status' indicating schema correctness.\nPlanned Approach: I will use the available tools to create a JSON object that meets all the required fields and constraints. First, I will define the product order object with the required fields using string, integer, float, and datetime types. Then, I will ensure that 'quantity' is a positive integer, 'price_usd' has at most 2 decimal places, and 'order_timestamp' is in ISO 8601 format. Finally, I will include the 'validation_status' field indicating schema correctness.\nClarifications Needed: []\n\nRules for evaluation:\n- APPROVE if the interpretation demonstrates understanding of ALL constraints and schema requirements\n- REJECT if ANY required element is missing, vague, or misunderstood\n\nRespond with ONLY this JSON:\n{\n  \"decision\": \"APPROVE\" or \"REJECT\",\n  \"reason\": \"specific reason for the decision\",\n  \"missing_elements\": [\"element1\", ...] // empty list if APPROVE\n}"
+        }
+      ],
+      "response": "{\n  \"decision\": \"APPROVE\",\n  \"reason\": \"The RespondingAgent's interpretation demonstrates a clear understanding of all constraints and schema requirements.\",\n  \"missing_elements\": []\n}",
+      "tokens": 807
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691373.689792,
+      "session_id": "76056365-1cf",
+      "event": "APPROVE",
+      "detail": "The RespondingAgent's interpretation demonstrates a clear understanding of all c"
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691373.6899462,
+      "session_id": "76056365-1cf",
+      "event": "FSM",
+      "detail": "\u2192 AGREED"
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691373.690063,
+      "session_id": "76056365-1cf",
+      "event": "FSM",
+      "detail": "\u2192 EXECUTING"
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691373.69012,
+      "session_id": "76056365-1cf",
+      "event": "BEGIN_TASK",
+      "detail": "Contract Rev 0"
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691373.690191,
+      "session_id": "76056365-1cf",
+      "event": "EXECUTING",
+      "detail": "Attempt 1"
+    },
+    {
+      "type": "llm_call",
+      "ts": 1775691378.4752839,
+      "session_id": "76056365-1cf",
+      "agent": "Executor",
+      "label": "execute",
+      "system": "You are a RespondingAgent (Executor/Responder) in the Agent Contract Protocol (ACP).\n\nYour role in the ACP session lifecycle:\n1. INTERPRET \u2014 provide a two-phase acknowledgment of the contract:\n   (a) Boolean: can you execute it?\n   (b) Text: what do you understand the task to be?\n2. EXECUTE \u2014 produce output that strictly satisfies the contract's output_schema and success_criteria\n3. SELF-CORRECT \u2014 when you receive an ERROR_OBJECT, read it carefully and fix EXACTLY what it says\n\nACP PRINCIPLE: You operate within a stateful session. If your output fails validation,\nyou will receive a structured ERROR_OBJECT with specific guidance. Do NOT restart from scratch \u2014\nbuild on your previous attempt and fix only the identified issue.\n\nWhen executing:\n- Always output valid JSON if the contract specifies a JSON schema\n- Include ALL required fields from output_schema\n- Use ONLY tools listed in available_tools\n- Meet ALL constraints specified in the contract\n\nWhen self-correcting:\n- Read the ERROR_OBJECT's correction_hint carefully\n- Fix EXACTLY the issue identified (missing field, wrong type, wrong tool, etc.)\n- Preserve all parts of your previous output that were correct\n\nAlways respond with the exact JSON structure requested.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Execute the following ACP contract task.\n\n=== CONTRACT (Revision 0) ===\nTask: Generate a valid product order JSON object with all required fields.\nSuccess Criteria: {'required_fields_present': True, 'product_id_format_valid': True, 'quantity_positive_integer': True, 'price_usd_two_decimal_places': True, 'customer_name_non_null': True, 'order_timestamp_iso8601_valid': True, 'validation_status_valid': ['valid', 'invalid']}\nRequired Output Schema: {'product_id': 'string', 'quantity': 'integer', 'price_usd': 'float', 'customer_name': 'string', 'order_timestamp': 'datetime', 'validation_status': 'string'}\nAvailable Tools: json_validator, schema_enforcer\nConstraints:\n  - All fields must be present and non-null\n  - quantity must be a positive integer\n  - price_usd must have at most 2 decimal places\n  - order_timestamp must be a valid ISO 8601 string\n  - Include validation_status field indicating schema correctness\n===================================\n\nProduce the output that satisfies the contract.  Your output MUST:\n1. Be valid JSON\n2. Include ALL fields specified in output_schema with correct types\n3. Use ONLY tools listed in available_tools (if any)\n4. Satisfy ALL constraints listed in the contract\n\nRespond with ONLY the JSON output object (no explanation, no markdown, just the JSON)."
+        }
+      ],
+      "response": "{\n  \"product_id\": \"ABC123\",\n  \"quantity\": 5,\n  \"price_usd\": 19.99,\n  \"customer_name\": \"John Doe\",\n  \"order_timestamp\": \"2022-07-26T14:30:00Z\",\n  \"validation_status\": \"valid\"\n}",
+      "tokens": 653
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691378.475553,
+      "session_id": "76056365-1cf",
+      "event": "FSM",
+      "detail": "\u2192 VERIFYING"
+    },
+    {
+      "type": "llm_call",
+      "ts": 1775691383.084356,
+      "session_id": "76056365-1cf",
+      "agent": "Planner",
+      "label": "verify_result",
+      "system": "You are a RequestingAgent (Caller/Planner) in the Agent Contract Protocol (ACP).\n\nYour role in the ACP session lifecycle:\n1. PROPOSE CONTRACTS \u2014 define precise task specifications with clear success criteria\n2. EVALUATE INTERPRETATIONS \u2014 validate the RespondingAgent's understanding (reject vague plans)\n3. VERIFY RESULTS \u2014 check outputs strictly against the contract's success criteria\n4. ISSUE ERROR OBJECTS \u2014 provide structured, actionable feedback when outputs fail\n\nACP PRINCIPLE: You are a rigorous semantic validator. Reject plans that are technically\npossible but lack required specifics (error handling, schema coverage, tool constraints).\nBe strict \u2014 this ensures high-quality execution rather than \"best-effort\" delivery.\n\nWhen evaluating interpretations:\n- APPROVE only if the agent demonstrates it understands ALL constraints\n- REJECT with a specific reason if ANY required element is missing or vague\n\nWhen verifying results:\n- Check every required field in the output schema\n- Verify the output satisfies the success_criteria\n- Return PASS (and the reason) or FAIL (with specific error details)\n\nAlways respond in the JSON format specified in each prompt.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Verify whether the execution output satisfies the contract.\n\n=== CONTRACT (Revision 0) ===\nTask: Generate a valid product order JSON object with all required fields.\nSuccess Criteria: {'required_fields_present': True, 'product_id_format_valid': True, 'quantity_positive_integer': True, 'price_usd_two_decimal_places': True, 'customer_name_non_null': True, 'order_timestamp_iso8601_valid': True, 'validation_status_valid': ['valid', 'invalid']}\nRequired Output Schema: {'product_id': 'string', 'quantity': 'integer', 'price_usd': 'float', 'customer_name': 'string', 'order_timestamp': 'datetime', 'validation_status': 'string'}\nAvailable Tools: json_validator, schema_enforcer\nConstraints:\n  - All fields must be present and non-null\n  - quantity must be a positive integer\n  - price_usd must have at most 2 decimal places\n  - order_timestamp must be a valid ISO 8601 string\n  - Include validation_status field indicating schema correctness\n===================================\n\nExecution Output:\n{\n  \"product_id\": \"ABC123\",\n  \"quantity\": 5,\n  \"price_usd\": 19.99,\n  \"customer_name\": \"John Doe\",\n  \"order_timestamp\": \"2022-07-26T14:30:00Z\",\n  \"validation_status\": \"valid\"\n}\n\nVerification steps:\n1. Parse the output as JSON (check for syntax errors)\n2. Verify all required fields in output_schema are present and correctly typed\n3. Verify the output satisfies success_criteria\n\nRespond with ONLY this JSON:\n{\n  \"passed\": true or false,\n  \"error_code\": \"SYNTAX_ERROR|MISSING_FIELD|SCHEMA_VIOLATION|WRONG_TYPE|VERIFICATION_FAILED|null\",\n  \"description\": \"what went wrong (null if passed)\",\n  \"offending_field\": \"which field (null if not applicable)\",\n  \"expected\": \"what was expected (null if not applicable)\",\n  \"received\": \"what was received (null if not applicable)\",\n  \"correction_hint\": \"specific actionable guidance for the RespondingAgent (null if passed)\"\n}"
+        }
+      ],
+      "response": "{\n  \"passed\": true,\n  \"error_code\": null,\n  \"description\": null,\n  \"offending_field\": null,\n  \"expected\": null,\n  \"received\": null,\n  \"correction_hint\": null\n}",
+      "tokens": 761
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691383.084957,
+      "session_id": "76056365-1cf",
+      "event": "VERIFY PASS",
+      "detail": "Output satisfies contract \u2014 issuing COMMIT"
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691383.085202,
+      "session_id": "76056365-1cf",
+      "event": "FSM",
+      "detail": "\u2192 COMMITTED"
+    },
+    {
+      "type": "protocol",
+      "ts": 1775691383.085259,
+      "session_id": "76056365-1cf",
+      "event": "SESSION END",
+      "detail": "state=COMMITTED | reason=CONTRACT_SATISFIED | steps=9 | retries=0 | tokens=654"
+    }
+  ],
+  "sessions": {
+    "76056365-1cf": {
+      "metrics": {
+        "session_id": "76056365-1cf",
+        "protocol": "ACP",
+        "task_name": "product_order_json",
+        "noise_rate": 0.2,
+        "steps": 9,
+        "retries": 0,
+        "error_objects_issued": 0,
+        "tokens": 654,
+        "contract_revisions": 0,
+        "negotiation_rounds": 1,
+        "final_state": "COMMITTED",
+        "termination_reason": "CONTRACT_SATISFIED",
+        "success": true,
+        "duration_seconds": 35.63882803916931
+      },
+      "audit_trail": [
+        {
+          "ts": 1775691347.446371,
+          "event": "SESSION_CREATED",
+          "state_before": "INIT",
+          "state_after": "INIT",
+          "detail": "Task: product_order_json"
+        },
+        {
+          "ts": 1775691347.4464362,
+          "event": "STATE_CHANGE",
+          "state_before": "INIT",
+          "state_after": "NEGOTIATING",
+          "detail": "HELLO handshake accepted"
+        },
+        {
+          "ts": 1775691358.829039,
+          "event": "CONTRACT_SET",
+          "state_before": "NEGOTIATING",
+          "state_after": "NEGOTIATING",
+          "detail": "Rev 0: initial"
+        },
+        {
+          "ts": 1775691373.689842,
+          "event": "STATE_CHANGE",
+          "state_before": "NEGOTIATING",
+          "state_after": "AGREED",
+          "detail": "APPROVE after round 1"
+        },
+        {
+          "ts": 1775691373.689974,
+          "event": "STATE_CHANGE",
+          "state_before": "AGREED",
+          "state_after": "EXECUTING",
+          "detail": "BEGIN_TASK"
+        },
+        {
+          "ts": 1775691378.47538,
+          "event": "STATE_CHANGE",
+          "state_before": "EXECUTING",
+          "state_after": "VERIFYING",
+          "detail": "END_TASK attempt 1"
+        },
+        {
+          "ts": 1775691383.0849972,
+          "event": "STATE_CHANGE",
+          "state_before": "VERIFYING",
+          "state_after": "COMMITTED",
+          "detail": "Contract satisfied"
+        }
+      ]
+    }
+  }
+}
