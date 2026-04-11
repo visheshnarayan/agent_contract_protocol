@@ -318,3 +318,24 @@ Implementation changes suggested:
 - [step_overhead.png](logs/sweeps/2026-04-10_222304_retries-sweep_iter1/figures/step_overhead.png)
 - [token_efficiency.png](logs/sweeps/2026-04-10_222304_retries-sweep_iter1/figures/token_efficiency.png)
 
+
+---
+
+## Entry 006 — 2026-04-11  Sweep iteration 1
+
+**Sweep ID:** `2026-04-10_212433_v1_iter1`
+
+### Next Action
+
+Manual review required.
+
+**Stop condition:** `unknown`
+
+### Generated Figures
+
+- [error_recovery.png](logs/sweeps/2026-04-10_212433_v1_iter1/figures/error_recovery.png)
+- [resilience_curve.png](logs/sweeps/2026-04-10_212433_v1_iter1/figures/resilience_curve.png)
+- [retry_distribution.png](logs/sweeps/2026-04-10_212433_v1_iter1/figures/retry_distribution.png)
+- [step_overhead.png](logs/sweeps/2026-04-10_212433_v1_iter1/figures/step_overhead.png)
+- [token_efficiency.png](logs/sweeps/2026-04-10_212433_v1_iter1/figures/token_efficiency.png)
+
