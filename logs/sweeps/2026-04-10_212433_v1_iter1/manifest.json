@@ -1,0 +1,77 @@
+{
+  "sweep_id": "2026-04-10_212433_v1_iter1",
+  "created": "2026-04-10T21:24:33.063282",
+  "config": {
+    "noise_rates": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.5
+    ],
+    "max_retries_options": [
+      3
+    ],
+    "max_neg_rounds_options": [
+      3
+    ],
+    "trials": 3,
+    "backend": "lm_studio",
+    "model": null,
+    "base_url": null,
+    "scenarios": [
+      "product_order_json",
+      "user_profile_fetch",
+      "data_transform"
+    ],
+    "sweep_label": "v1_iter1"
+  },
+  "runs": [
+    {
+      "noise_rate": 0.0,
+      "max_retries": 3,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_212433_v1_iter1_nr00_mr3_mn3",
+      "status": "failed",
+      "elapsed_seconds": 1646.1,
+      "label": "v1_iter1_nr00_mr3_mn3"
+    },
+    {
+      "noise_rate": 0.1,
+      "max_retries": 3,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_215159_v1_iter1_nr01_mr3_mn3",
+      "status": "failed",
+      "elapsed_seconds": 1945.7,
+      "label": "v1_iter1_nr01_mr3_mn3"
+    },
+    {
+      "noise_rate": 0.2,
+      "max_retries": 3,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_222424_v1_iter1_nr02_mr3_mn3",
+      "status": "ok",
+      "elapsed_seconds": 1729.6,
+      "label": "v1_iter1_nr02_mr3_mn3"
+    },
+    {
+      "noise_rate": 0.3,
+      "max_retries": 3,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_225314_v1_iter1_nr03_mr3_mn3",
+      "status": "ok",
+      "elapsed_seconds": 2212.2,
+      "label": "v1_iter1_nr03_mr3_mn3"
+    },
+    {
+      "noise_rate": 0.5,
+      "max_retries": 3,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_233006_v1_iter1_nr05_mr3_mn3",
+      "status": "ok",
+      "elapsed_seconds": 4196.8,
+      "label": "v1_iter1_nr05_mr3_mn3"
+    }
+  ],
+  "status": "partial"
+}
