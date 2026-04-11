@@ -1,0 +1,21 @@
+{
+  "run_id": "2026-04-09_231420_n10-noise02",
+  "date": "2026-04-09",
+  "time": "23:14:20",
+  "label": "n10-noise02",
+  "backend": "lm_studio",
+  "model": null,
+  "base_url": null,
+  "trials": 10,
+  "noise_rate": 0.2,
+  "noise_seed_base": 42,
+  "acp_max_retries": 3,
+  "acp_max_negotiation_rounds": 3,
+  "mcp_max_retries": 3,
+  "mcp_helper_agent": true,
+  "scenarios": [
+    "product_order_json",
+    "user_profile_fetch",
+    "data_transform"
+  ]
+}

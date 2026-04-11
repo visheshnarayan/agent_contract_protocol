@@ -1,0 +1,19 @@
+{
+  "run_id": "2026-04-10_215002_debug-test",
+  "date": "2026-04-10",
+  "time": "21:50:02",
+  "label": "debug-test",
+  "backend": "lm_studio",
+  "model": null,
+  "base_url": null,
+  "trials": 1,
+  "noise_rate": 0.0,
+  "noise_seed_base": 42,
+  "acp_max_retries": 3,
+  "acp_max_negotiation_rounds": 3,
+  "mcp_max_retries": 3,
+  "mcp_helper_agent": true,
+  "scenarios": [
+    "product_order_json"
+  ]
+}

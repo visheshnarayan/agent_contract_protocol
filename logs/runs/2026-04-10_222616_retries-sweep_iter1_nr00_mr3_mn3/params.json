@@ -1,0 +1,21 @@
+{
+  "run_id": "2026-04-10_222616_retries-sweep_iter1_nr00_mr3_mn3",
+  "date": "2026-04-10",
+  "time": "22:26:16",
+  "label": "retries-sweep_iter1_nr00_mr3_mn3",
+  "backend": "anthropic",
+  "model": null,
+  "base_url": null,
+  "trials": 3,
+  "noise_rate": 0.0,
+  "noise_seed_base": 42,
+  "acp_max_retries": 3,
+  "acp_max_negotiation_rounds": 3,
+  "mcp_max_retries": 3,
+  "mcp_helper_agent": true,
+  "scenarios": [
+    "product_order_json",
+    "user_profile_fetch",
+    "data_transform"
+  ]
+}
