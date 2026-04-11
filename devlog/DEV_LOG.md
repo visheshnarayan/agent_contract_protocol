@@ -216,3 +216,53 @@ Integration test run pending (requires API key / local model).
 **Post-change:** 36/36 passed (`.name` fix resolved 7 previously failing tests)
 
 ---
+
+---
+
+## Entry 004 — 2026-04-10  Sweep iteration 1
+
+**Sweep ID:** `2026-04-10_222258_noise-sweep_iter1`
+
+### Key Findings
+
+- ACP TCR collapses to 0.33 at ε=0.50 across all three scenarios, while MCP maintains TCR=1.00, producing a mean Δ=-0.67 — the largest gap observed and the paper's headline result.
+- ACP fails at baseline (ε=0.00, TCR=0.67) in data_transform despite max_retries=3, indicating scenario-specific structural failure modes independent of noise injection.
+- ACP's retry mechanism shows 0.0 retries at ε=0.50 in product_order_json and user_profile_fetch despite TCR=0.33, suggesting the retry logic is bypassed under high-noise session corruption — the mechanism fails precisely when most needed.
+- ACP token overhead is 4.6–6.6× MCP even at ε=0.00, confirming the cost asymmetry is structural (session setup) not noise-induced; noise adds further overhead on top (e.g., 891→3077 tokens in product_order_json from ε=0.00 to ε=0.10).
+- The ε=0.20→0.50 transition represents a phase cliff in ACP TCR (0.78→0.33), but the ε=0.30 cell is missing from the sweep, leaving the cliff shape uncharacterized — a critical gap for the resilience curve narrative.
+
+### Hypotheses
+
+- ACP session state corruption is non-recoverable under high noise: a noisy message corrupts shared context such that all subsequent session messages fail, while MCP's stateless calls fail independently and are retried without cascading effects.
+- ACP's retry logic is conditioned on message-level parse errors, not session-level state corruption — explaining why retries=0.0 at ε=0.50 despite TCR=0.33; the failure mode is outside the retry trigger condition.
+- data_transform's ACP baseline failure (TCR=0.67 at ε=0.00) reflects a session initialization deadlock or state negotiation failure in complex multi-step scenarios, not noise — ACP's overhead introduces a scenario-complexity-dependent failure probability.
+- MCP's apparent perfect resilience (TCR=1.00 everywhere) is a small-sample artifact of n=3 trials; with n=10 at ε=0.50, we expect to observe at least 1-2 MCP failures, which would strengthen the paper's comparative claim by showing MCP degrades more gracefully rather than not at all.
+
+### Implementation Changes
+
+- Add explicit session-level corruption detection: if cumulative noise events within a session exceed a threshold (e.g., 2 consecutive noisy messages), trigger a full session reset rather than a message-level retry. Currently retries appear to not engage under high-noise session corruption.  — `acp/agents/requesting.py`  `[logic_change]`
+- Instrument retry counter to log WHY a retry was not triggered (e.g., 'session_corrupted_no_retry', 'parse_error_retry', 'timeout_retry') — this will confirm H2 about retry bypass and provide mechanistic evidence for the paper.  — `acp/agents/requesting.py`  `[logic_change]`
+- Add a session health check after each message exchange: if the responding agent's session state hash diverges from the requesting agent's expected state, immediately flag for retry rather than continuing with corrupted state. This would make ACP's error recovery actually engage at high noise.  — `acp/session/manager.py`  `[logic_change]`
+- Reduce ACP session negotiation verbosity for simple scenarios (user_profile_fetch, product_order_json) by adding a 'lightweight_session' mode that skips capability negotiation when task complexity is below a threshold — this would reduce the 4-6x token overhead at ε=0.00 and make the cost comparison fairer.  — `acp/agents/requesting.py`  `[parameter_change]`
+- Add a 'session_corruption_rate' metric to output — count the number of sessions where state diverged vs. recovered — to distinguish between 'retry succeeded' and 'retry not triggered' failure modes in the results table.  — `acp/metrics/collector.py`  `[logic_change]`
+
+### Next Action
+
+Run next sweep: noise_rates=[0.0, 0.1, 0.2, 0.3, 0.4, 0.5]  max_retries=[1, 3, 5, 10]  trials=10
+Implementation changes suggested:
+  - Add explicit session-level corruption detection: if cumulative noise events within a session exceed a threshold (e.g., 2 consecutive noisy messages), trigger a full session reset rather than a message-level retry. Currently retries appear to not engage under high-noise session corruption.
+  - Instrument retry counter to log WHY a retry was not triggered (e.g., 'session_corrupted_no_retry', 'parse_error_retry', 'timeout_retry') — this will confirm H2 about retry bypass and provide mechanistic evidence for the paper.
+  - Add a session health check after each message exchange: if the responding agent's session state hash diverges from the requesting agent's expected state, immediately flag for retry rather than continuing with corrupted state. This would make ACP's error recovery actually engage at high noise.
+  - Reduce ACP session negotiation verbosity for simple scenarios (user_profile_fetch, product_order_json) by adding a 'lightweight_session' mode that skips capability negotiation when task complexity is below a threshold — this would reduce the 4-6x token overhead at ε=0.00 and make the cost comparison fairer.
+  - Add a 'session_corruption_rate' metric to output — count the number of sessions where state diverged vs. recovered — to distinguish between 'retry succeeded' and 'retry not triggered' failure modes in the results table.
+
+**Stop condition:** `continue`
+
+### Generated Figures
+
+- [error_recovery.png](logs/sweeps/2026-04-10_222258_noise-sweep_iter1/figures/error_recovery.png)
+- [resilience_curve.png](logs/sweeps/2026-04-10_222258_noise-sweep_iter1/figures/resilience_curve.png)
+- [retry_distribution.png](logs/sweeps/2026-04-10_222258_noise-sweep_iter1/figures/retry_distribution.png)
+- [step_overhead.png](logs/sweeps/2026-04-10_222258_noise-sweep_iter1/figures/step_overhead.png)
+- [token_efficiency.png](logs/sweeps/2026-04-10_222258_noise-sweep_iter1/figures/token_efficiency.png)
+
