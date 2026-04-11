@@ -266,3 +266,55 @@ Implementation changes suggested:
 - [step_overhead.png](logs/sweeps/2026-04-10_222258_noise-sweep_iter1/figures/step_overhead.png)
 - [token_efficiency.png](logs/sweeps/2026-04-10_222258_noise-sweep_iter1/figures/token_efficiency.png)
 
+
+---
+
+## Entry 005 — 2026-04-10  Sweep iteration 1
+
+**Sweep ID:** `2026-04-10_222304_retries-sweep_iter1`
+
+### Key Findings
+
+- MCP achieves TCR=1.00 in all 18 observed cells across all noise rates and scenarios; ACP never exceeds TCR=0.67 in aggregate, with mean delta of -0.44 at ε=0.00 indicating ACP fails even without injected noise.
+- ACP with max_retries=5 achieves TCR=0.00 on data_transform at both ε=0.00 and ε=0.20 while consuming 4,162 and 11,754 tokens respectively — worse TCR than max_retries=2 (TCR=0.33) at the same scenario and noise level, indicating an inverted retry benefit curve.
+- data_transform is the only scenario where ACP consistently fails; user_profile_fetch is the only scenario where ACP achieves TCR=1.00 (at max_retries=3, ε=0.50), establishing a scenario-complexity gradient that is the paper's most actionable structural finding.
+- ACP token cost scales superlinearly with retries: data_transform at max_retries=5, ε=0.20 uses 11,754 tokens (step count=29.0) vs. MCP's 1,270 tokens (step count=3.0), a 9.3x token overhead with zero task completions — the worst efficiency ratio in the dataset.
+- Silent failure mode detected: user_profile_fetch at max_retries=2, ε=0.50 shows ACP retries=0.0 despite TCR=0.67, meaning ACP produced wrong outputs that passed its own validation check without triggering recovery — a more dangerous failure mode than detected-and-retried errors.
+
+### Hypotheses
+
+- ACP conversation history accumulates errors across retry rounds: in complex tasks (data_transform), appending failed exchanges to context degrades LLM attention on the original task specification, causing later retries to perform worse than earlier ones. Prediction: truncating history to task+last-error before each retry will recover TCR to ≥0.67 on data_transform.
+- MCP's statelessness provides implicit noise isolation: each MCP call is a fresh context window, so injected noise in round N cannot corrupt round N+1. ACP's stateful session means a single corrupted message can poison all downstream reasoning, explaining MCP's perfect TCR resilience across all ε values.
+- ACP's output validation is too permissive, enabling silent failures: the retry mechanism is not triggered when ACP produces structurally valid but semantically incorrect outputs. This is evidenced by user_profile_fetch showing retries=0.0 at ε=0.50 despite TCR=0.67 — the protocol accepted wrong answers as correct.
+- The retry pathology is scenario-complexity-gated: product_order_json (intermediate complexity) shows TCR improvement from max_retries=2 (0.33) to max_retries=3 (0.67) at ε=0.50, while data_transform shows no improvement. The threshold appears to be related to the number of interdependent fields in the output schema.
+- Token cost growth is O(n²) in retry count due to full history re-transmission: each retry round appends the full prior conversation before generating a new response, causing quadratic growth. The 11,754 token count at max_retries=5 vs. 3,995 at max_retries=2 (2.94x tokens for 2.5x retries) is consistent with this model.
+
+### Implementation Changes
+
+- Truncate conversation history before each retry: instead of appending the full failed exchange, reset context to [system_prompt + original_task_spec + last_error_message]. This directly tests H1 and should prevent the context pollution spiral seen in data_transform at max_retries=5.  — `acp/agents/requesting.py`  `[logic_change]`
+- Add a step-count circuit breaker: cap total conversation steps at max_retries * estimated_base_steps * 2.0, where estimated_base_steps is measured from the ε=0.00 baseline. This prevents the 29-step runaway observed at max_retries=5, ε=0.20 on data_transform.  — `acp/agents/requesting.py`  `[parameter_change]`
+- Implement strict schema validation as the retry trigger condition: use jsonschema or equivalent to validate ACP outputs against the expected response schema before accepting. Log validation pass/fail separately from TCR to distinguish silent failures from detected failures. This addresses the silent failure mode in user_profile_fetch.  — `acp/agents/requesting.py`  `[logic_change]`
+- Add a stateless fallback retry: after max_retries consecutive failures with history, attempt one fresh stateless call (equivalent to MCP) as a final recovery attempt. Log whether recovery succeeded via stateless vs. stateful path to quantify the hybrid benefit.  — `acp/agents/requesting.py`  `[logic_change]`
+- Add max_retries=1 as a sweep option to establish the no-retry ACP baseline. This isolates whether the session protocol overhead (vs. the retry mechanism) is the primary failure driver at ε=0.00. If max_retries=1 ACP outperforms max_retries=5 at ε=0.00, the retry pathology hypothesis is confirmed with high confidence.  — `sweep_config.yaml`  `[parameter_change]`
+
+### Next Action
+
+Run next sweep: noise_rates=[0.0, 0.1, 0.2, 0.35, 0.5]  max_retries=[1, 2, 3, 5]  trials=5
+Implementation changes suggested:
+  - Truncate conversation history before each retry: instead of appending the full failed exchange, reset context to [system_prompt + original_task_spec + last_error_message]. This directly tests H1 and should prevent the context pollution spiral seen in data_transform at max_retries=5.
+  - Add a step-count circuit breaker: cap total conversation steps at max_retries * estimated_base_steps * 2.0, where estimated_base_steps is measured from the ε=0.00 baseline. This prevents the 29-step runaway observed at max_retries=5, ε=0.20 on data_transform.
+  - Implement strict schema validation as the retry trigger condition: use jsonschema or equivalent to validate ACP outputs against the expected response schema before accepting. Log validation pass/fail separately from TCR to distinguish silent failures from detected failures. This addresses the silent failure mode in user_profile_fetch.
+  - Add a stateless fallback retry: after max_retries consecutive failures with history, attempt one fresh stateless call (equivalent to MCP) as a final recovery attempt. Log whether recovery succeeded via stateless vs. stateful path to quantify the hybrid benefit.
+  - Add max_retries=1 as a sweep option to establish the no-retry ACP baseline. This isolates whether the session protocol overhead (vs. the retry mechanism) is the primary failure driver at ε=0.00. If max_retries=1 ACP outperforms max_retries=5 at ε=0.00, the retry pathology hypothesis is confirmed with high confidence.
+
+**Stop condition:** `continue`
+
+### Generated Figures
+
+- [error_recovery.png](logs/sweeps/2026-04-10_222304_retries-sweep_iter1/figures/error_recovery.png)
+- [resilience_curve.png](logs/sweeps/2026-04-10_222304_retries-sweep_iter1/figures/resilience_curve.png)
+- [retries_sensitivity.png](logs/sweeps/2026-04-10_222304_retries-sweep_iter1/figures/retries_sensitivity.png)
+- [retry_distribution.png](logs/sweeps/2026-04-10_222304_retries-sweep_iter1/figures/retry_distribution.png)
+- [step_overhead.png](logs/sweeps/2026-04-10_222304_retries-sweep_iter1/figures/step_overhead.png)
+- [token_efficiency.png](logs/sweeps/2026-04-10_222304_retries-sweep_iter1/figures/token_efficiency.png)
+
