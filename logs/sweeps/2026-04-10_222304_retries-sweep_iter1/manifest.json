@@ -1,0 +1,113 @@
+{
+  "sweep_id": "2026-04-10_222304_retries-sweep_iter1",
+  "created": "2026-04-10T22:23:04.207081",
+  "config": {
+    "noise_rates": [
+      0.0,
+      0.2,
+      0.5
+    ],
+    "max_retries_options": [
+      2,
+      3,
+      5
+    ],
+    "max_neg_rounds_options": [
+      3
+    ],
+    "trials": 3,
+    "backend": "anthropic",
+    "model": null,
+    "base_url": null,
+    "scenarios": [
+      "product_order_json",
+      "user_profile_fetch",
+      "data_transform"
+    ],
+    "sweep_label": "retries-sweep_iter1"
+  },
+  "runs": [
+    {
+      "noise_rate": 0.0,
+      "max_retries": 2,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_222304_retries-sweep_iter1_nr00_mr2_mn3",
+      "status": "ok",
+      "elapsed_seconds": 191.9,
+      "label": "retries-sweep_iter1_nr00_mr2_mn3"
+    },
+    {
+      "noise_rate": 0.0,
+      "max_retries": 3,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_222616_retries-sweep_iter1_nr00_mr3_mn3",
+      "status": "failed",
+      "elapsed_seconds": 275.8,
+      "label": "retries-sweep_iter1_nr00_mr3_mn3"
+    },
+    {
+      "noise_rate": 0.0,
+      "max_retries": 5,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_223051_retries-sweep_iter1_nr00_mr5_mn3",
+      "status": "ok",
+      "elapsed_seconds": 197.2,
+      "label": "retries-sweep_iter1_nr00_mr5_mn3"
+    },
+    {
+      "noise_rate": 0.2,
+      "max_retries": 2,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_223409_retries-sweep_iter1_nr02_mr2_mn3",
+      "status": "failed",
+      "elapsed_seconds": 231.1,
+      "label": "retries-sweep_iter1_nr02_mr2_mn3"
+    },
+    {
+      "noise_rate": 0.2,
+      "max_retries": 3,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_223800_retries-sweep_iter1_nr02_mr3_mn3",
+      "status": "failed",
+      "elapsed_seconds": 255.3,
+      "label": "retries-sweep_iter1_nr02_mr3_mn3"
+    },
+    {
+      "noise_rate": 0.2,
+      "max_retries": 5,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_224215_retries-sweep_iter1_nr02_mr5_mn3",
+      "status": "ok",
+      "elapsed_seconds": 304.1,
+      "label": "retries-sweep_iter1_nr02_mr5_mn3"
+    },
+    {
+      "noise_rate": 0.5,
+      "max_retries": 2,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_224719_retries-sweep_iter1_nr05_mr2_mn3",
+      "status": "ok",
+      "elapsed_seconds": 170.5,
+      "label": "retries-sweep_iter1_nr05_mr2_mn3"
+    },
+    {
+      "noise_rate": 0.5,
+      "max_retries": 3,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_225010_retries-sweep_iter1_nr05_mr3_mn3",
+      "status": "ok",
+      "elapsed_seconds": 341.8,
+      "label": "retries-sweep_iter1_nr05_mr3_mn3"
+    },
+    {
+      "noise_rate": 0.5,
+      "max_retries": 5,
+      "max_neg_rounds": 3,
+      "run_dir": "logs/runs/2026-04-10_225551_retries-sweep_iter1_nr05_mr5_mn3",
+      "status": "failed",
+      "elapsed_seconds": 224.5,
+      "label": "retries-sweep_iter1_nr05_mr5_mn3"
+    }
+  ],
+  "status": "partial"
+}
