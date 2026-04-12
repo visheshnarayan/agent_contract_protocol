@@ -2,6 +2,9 @@
 scenarios/
 
 Test scenarios for ACP vs MCP benchmarking.
+All scenarios include a `ground_truth_evaluator` — a deterministic
+callable (output: str) -> bool used as the canonical success oracle
+for both ACP and MCP, eliminating protocol-asymmetric evaluation.
 
 Original paper scenarios (Appendix A/B):
   product_order_json  — schema compliance + missing field recovery
@@ -20,6 +23,16 @@ Dataset-grounded scenarios (deterministic pass/fail):
   humaneval_has_close_elements — HumanEval code generation
   humaneval_sort_third         — HumanEval code generation
   toolbench_weather_pipeline   — ToolBench tool-use sequence
+
+V2 scenarios (20 new, deterministic oracles, 4 categories):
+  Infrastructure: invoice_generator, ci_build_status, health_check_response,
+                  config_diff, access_control_rule
+  Data Eng:       log_event_parser, metric_datapoint, csv_record_transform,
+                  schema_migration_plan, data_quality_report
+  API/Integration: rest_api_response, webhook_payload, rate_limit_response,
+                   pagination_result, auth_token_response
+  Business:       expense_claim, shipment_label, currency_conversion,
+                  product_catalog_entry, meeting_record
 """
 from scenarios.scenario_a import PRODUCT_ORDER_TASK
 from scenarios.scenario_b import USER_PROFILE_TASK
@@ -34,12 +47,19 @@ from scenarios.dataset_scenarios import (
     HUMANEVAL_HAS_CLOSE_ELEMENTS,
     HUMANEVAL_SORT_THIRD,
     TOOLBENCH_WEATHER_PIPELINE,
+    HUMANEVAL_FIB4,
+    HUMANEVAL_DERIVATIVE,
+    HUMANEVAL_CIRCULAR_SHIFT,
+    SPIDER_EMPLOYEE_MANAGER,
+    SPIDER_DEPARTMENT_BUDGET,
+    SPIDER_PRODUCT_POPULARITY,
     DATASET_SCENARIOS,
 )
+from scenarios.scenarios_v2 import V2_SCENARIOS
 
 # Canonical map used by run_tests.py and orchestrate.py
 ALL_SCENARIOS: dict[str, dict] = {
-    # Paper scenarios
+    # Paper scenarios (now with deterministic ground_truth_evaluator)
     "product_order_json":          PRODUCT_ORDER_TASK,
     "user_profile_fetch":          USER_PROFILE_TASK,
     "data_transform":              DATA_TRANSFORM_TASK,
@@ -54,6 +74,15 @@ ALL_SCENARIOS: dict[str, dict] = {
     "humaneval_has_close_elements": HUMANEVAL_HAS_CLOSE_ELEMENTS,
     "humaneval_sort_third":         HUMANEVAL_SORT_THIRD,
     "toolbench_weather_pipeline":   TOOLBENCH_WEATHER_PIPELINE,
+    # Dataset-grounded (hard)
+    "humaneval_fib4":               HUMANEVAL_FIB4,
+    "humaneval_derivative":         HUMANEVAL_DERIVATIVE,
+    "humaneval_circular_shift":     HUMANEVAL_CIRCULAR_SHIFT,
+    "spider_employee_manager":      SPIDER_EMPLOYEE_MANAGER,
+    "spider_department_budget":     SPIDER_DEPARTMENT_BUDGET,
+    "spider_product_popularity":    SPIDER_PRODUCT_POPULARITY,
+    # V2: 20 new scenarios with deterministic oracles
+    **V2_SCENARIOS,
 }
 
 __all__ = [
@@ -63,6 +92,9 @@ __all__ = [
     "SPIDER_CONCERT_HALL", "SPIDER_STUDENT_ADVISOR",
     "HUMANEVAL_HAS_CLOSE_ELEMENTS", "HUMANEVAL_SORT_THIRD",
     "TOOLBENCH_WEATHER_PIPELINE",
+    "HUMANEVAL_FIB4", "HUMANEVAL_DERIVATIVE", "HUMANEVAL_CIRCULAR_SHIFT",
+    "SPIDER_EMPLOYEE_MANAGER", "SPIDER_DEPARTMENT_BUDGET", "SPIDER_PRODUCT_POPULARITY",
     "DATASET_SCENARIOS",
+    "V2_SCENARIOS",
     "ALL_SCENARIOS",
 ]

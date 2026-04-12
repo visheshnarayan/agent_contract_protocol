@@ -69,7 +69,16 @@ class BackendConfig:
     def anthropic(cls, model: Optional[str] = None) -> "BackendConfig":
         return cls(
             backend="anthropic",
-            model=model or "claude-sonnet-4-6",
+            model=model or "claude-haiku-4-5-20251001",
+            api_key=os.environ.get("ANTHROPIC_API_KEY"),
+        )
+
+    @classmethod
+    def anthropic_sonnet(cls) -> "BackendConfig":
+        """Sonnet — use for ScientistAgent and high-stakes verification."""
+        return cls(
+            backend="anthropic",
+            model="claude-sonnet-4-6",
             api_key=os.environ.get("ANTHROPIC_API_KEY"),
         )
 
@@ -114,7 +123,7 @@ class BackendConfig:
     def resolved_model(self) -> str:
         if self.model:
             return self.model
-        return "claude-sonnet-4-6" if self.backend == "anthropic" else "local-model"
+        return "claude-haiku-4-5-20251001" if self.backend == "anthropic" else "local-model"
 
     @property
     def resolved_api_key(self) -> str:

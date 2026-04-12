@@ -27,6 +27,28 @@ This scenario tests:
   - Tool name correction via contract revision
 """
 
+import json as _json
+import re as _re
+
+
+def _evaluate_user_profile(output: str) -> bool:
+    """Deterministic oracle for user_profile_fetch."""
+    try:
+        data = _json.loads(output.strip())
+    except Exception:
+        return False
+    required = ["user_id", "username", "email", "status", "profile_fetched_at"]
+    if not all(k in data for k in required):
+        return False
+    if data.get("status") not in ("active", "inactive"):
+        return False
+    if "@" not in str(data.get("email", "")):
+        return False
+    if not _re.match(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", str(data.get("profile_fetched_at", ""))):
+        return False
+    return True
+
+
 USER_PROFILE_TASK: dict = {
     "name": "user_profile_fetch",
     "goal": (
@@ -51,4 +73,5 @@ USER_PROFILE_TASK: dict = {
     "noise_sensitive_fields": ["user_id", "status", "email"],
     # Hint to noise injector to prefer hallucinating the tool name
     "preferred_noise": ["HALLUCINATED_TOOL", "SYNTAX_ERROR"],
+    "ground_truth_evaluator": _evaluate_user_profile,
 }

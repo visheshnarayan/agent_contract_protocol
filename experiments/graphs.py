@@ -201,7 +201,11 @@ class GraphGenerator:
         print(f"  Scenarios: {self.scenarios}")
         print(f"  Noise rates: {self.noise_rates}")
         print(f"  Max retries values: {self.max_retries_vals}")
-        print(f"  Output: {self.fig_dir.relative_to(ROOT)}\n")
+        try:
+            fig_dir_display = self.fig_dir.relative_to(ROOT)
+        except ValueError:
+            fig_dir_display = self.fig_dir.resolve()
+        print(f"  Output: {fig_dir_display}\n")
 
         self.generated = []
         self._plot_resilience_curve()
@@ -212,7 +216,11 @@ class GraphGenerator:
         if len(self.max_retries_vals) > 1:
             self._plot_retries_sensitivity()
 
-        print(f"\n[graphs] {len(self.generated)} figures saved to {self.fig_dir.relative_to(ROOT)}")
+        try:
+            fig_dir_display = self.fig_dir.relative_to(ROOT)
+        except ValueError:
+            fig_dir_display = self.fig_dir.resolve()
+        print(f"\n[graphs] {len(self.generated)} figures saved to {fig_dir_display}")
         for p in self.generated:
             print(f"  {p.name}")
         return self.generated

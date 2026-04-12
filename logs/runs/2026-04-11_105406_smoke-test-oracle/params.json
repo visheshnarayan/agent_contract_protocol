@@ -1,0 +1,20 @@
+{
+  "run_id": "2026-04-11_105406_smoke-test-oracle",
+  "date": "2026-04-11",
+  "time": "10:54:06",
+  "label": "smoke-test-oracle",
+  "backend": "lm_studio",
+  "model": null,
+  "base_url": null,
+  "trials": 2,
+  "noise_rate": 0.0,
+  "noise_seed_base": 42,
+  "acp_max_retries": 3,
+  "acp_max_negotiation_rounds": 3,
+  "mcp_max_retries": 3,
+  "mcp_helper_agent": true,
+  "scenarios": [
+    "invoice_generator",
+    "product_order_json"
+  ]
+}

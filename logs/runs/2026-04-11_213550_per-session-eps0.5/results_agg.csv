@@ -1,0 +1,11 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,num_trials,tcr,tcr_noise_hit,tcr_noise_clean,tp,fp,fn,tn,precision,recall,fp_rate,avg_steps,avg_retries,avg_errors,avg_tokens,avg_execute_tokens,avg_overhead_tokens,avg_verify_count,avg_seconds,noise_hit_count
+2026-04-11_213550_per-session-eps0.5,2026-04-11,per-session-eps0.5,anthropic,0.5,ACP,humaneval_has_close_elements,5,0.6,0.6,,3,0,1,1,1.0,0.75,0.0,19.4,3.0,3.0,8608.2,5283.6,3324.6,3.6,9.73,5
+2026-04-11_213550_per-session-eps0.5,2026-04-11,per-session-eps0.5,anthropic,0.5,MCP,humaneval_has_close_elements,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,1.6,0.6,0.0,774.0,774.0,0.0,1.6,1.8,3
+2026-04-11_213550_per-session-eps0.5,2026-04-11,per-session-eps0.5,anthropic,0.5,ACP,humaneval_sort_third,5,0.6,0.6,,3,0,1,1,1.0,0.75,0.0,20.2,3.2,3.2,10130.6,6559.8,3570.8,3.8,10.95,5
+2026-04-11_213550_per-session-eps0.5,2026-04-11,per-session-eps0.5,anthropic,0.5,MCP,humaneval_sort_third,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,1.6,0.6,0.0,947.2,947.2,0.0,1.6,2.37,3
+2026-04-11_213550_per-session-eps0.5,2026-04-11,per-session-eps0.5,anthropic,0.5,ACP,spider_concert_hall,5,0.6,0.6,,3,0,1,1,1.0,0.75,0.0,19.4,3.0,3.0,7817.0,4527.4,3289.6,3.6,10.72,5
+2026-04-11_213550_per-session-eps0.5,2026-04-11,per-session-eps0.5,anthropic,0.5,MCP,spider_concert_hall,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,1.6,0.6,0.0,644.4,644.4,0.0,1.6,1.69,3
+2026-04-11_213550_per-session-eps0.5,2026-04-11,per-session-eps0.5,anthropic,0.5,ACP,spider_student_advisor,5,0.6,0.6,,3,0,1,1,1.0,0.75,0.0,19.4,3.0,3.0,7065.2,3906.2,3159.0,3.6,9.17,5
+2026-04-11_213550_per-session-eps0.5,2026-04-11,per-session-eps0.5,anthropic,0.5,MCP,spider_student_advisor,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,1.6,0.6,0.0,550.8,550.8,0.0,1.6,1.25,3
+2026-04-11_213550_per-session-eps0.5,2026-04-11,per-session-eps0.5,anthropic,0.5,ACP,toolbench_weather_pipeline,5,0.8,0.8,,4,0,0,1,1.0,1.0,0.0,17.0,2.2,2.2,8380.6,4210.8,4169.8,3.0,11.56,5
+2026-04-11_213550_per-session-eps0.5,2026-04-11,per-session-eps0.5,anthropic,0.5,MCP,toolbench_weather_pipeline,5,0.8,1.0,1.0,4,1,0,0,0.8,1.0,0.2,1.6,0.6,0.0,882.0,882.0,0.0,1.6,1.84,3

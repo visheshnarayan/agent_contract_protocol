@@ -1,0 +1,185 @@
+# Benchmark Run: 2026-04-11_013551_noise-sweep_iter2_nr03_mr1_mn3
+
+## Parameters
+
+| Parameter | Value |
+|---|---|
+| Run ID | `2026-04-11_013551_noise-sweep_iter2_nr03_mr1_mn3` |
+| Date / Time | 2026-04-11 01:35:51 |
+| Label | noise-sweep_iter2_nr03_mr1_mn3 |
+| Backend | anthropic |
+| Model | backend default |
+| Trials per (scenario × protocol) | 10 |
+| Noise rate (ε) | 0.3 |
+| Noise seed base | 42 (seed = base + trial_index) |
+| ACP max retries | 1 |
+| ACP max negotiation rounds | 3 |
+| MCP max retries | 1 |
+| MCP helper agent | True |
+| Scenarios | `product_order_json`, `user_profile_fetch`, `data_transform` |
+
+## Task Completion Rate (TCR) — Overall
+
+| Scenario | ACP TCR | MCP TCR | Δ (ACP − MCP) | Winner |
+|---|---|---|---|---|
+| `product_order_json` | 0.00 | 0.00 | +0.00 | Tied |
+| `user_profile_fetch` | 0.00 | 0.00 | +0.00 | Tied |
+| `data_transform` | 0.00 | 0.00 | +0.00 | Tied |
+| **Mean** | **0.00** | **0.00** | **+0.00** | |
+
+## Noise-Conditioned TCR
+
+TCR split by whether noise actually fired in that trial. `noise_hit` = ≥1 corruption injected; `noise_clean` = no corruption fired.
+
+| Scenario | Protocol | Trials | Noise Hit | Noise Clean | TCR (noise hit) | TCR (noise clean) |
+|---|---|---|---|---|---|---|
+| `product_order_json` | ACP | 10 | 0 | 10 | — | 0.00 |
+| `product_order_json` | MCP | 10 | 0 | 10 | — | — |
+| `user_profile_fetch` | ACP | 10 | 0 | 10 | — | 0.00 |
+| `user_profile_fetch` | MCP | 10 | 0 | 10 | — | — |
+| `data_transform` | ACP | 10 | 0 | 10 | — | 0.00 |
+| `data_transform` | MCP | 10 | 0 | 10 | — | — |
+
+## Full Metrics
+
+| Scenario | Protocol | TCR | Avg Steps | Avg Retries | Avg ErrorObjs | Avg Tokens | Avg Sec/Trial |
+|---|---|---|---|---|---|---|---|
+| `product_order_json` | ACP | 0.00 | 1.0 | 0.0 | 0.0 | 0 | 0.1 |
+| `product_order_json` | MCP | 0.00 | 0.0 | 0.0 | — | 0 | 0.0 |
+| `user_profile_fetch` | ACP | 0.00 | 1.0 | 0.0 | 0.0 | 0 | 0.2 |
+| `user_profile_fetch` | MCP | 0.00 | 0.0 | 0.0 | — | 0 | 0.0 |
+| `data_transform` | ACP | 0.00 | 1.0 | 0.0 | 0.0 | 0 | 0.1 |
+| `data_transform` | MCP | 0.00 | 0.0 | 0.0 | — | 0 | 0.0 |
+
+## Token Efficiency
+
+| Scenario | ACP Tokens | MCP Tokens | MCP overhead |
+|---|---|---|---|
+| `product_order_json` | 0 | 0 | nan× |
+| `user_profile_fetch` | 0 | 0 | nan× |
+| `data_transform` | 0 | 0 | nan× |
+| **Mean** | **0** | **0** | **nan×** |
+
+## Per-Trial Log
+
+Each row is one session. `noise` = corruptions injected that trial.
+
+### product_order_json / ACP
+
+| Trial | Outcome | Noise | Steps | Retries | Tokens | Sec |
+|---|---|---|---|---|---|---|
+| 1 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 2 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 3 | FAIL | — | 1 | 0 | 0 | 0.2 |
+| 4 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 5 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 6 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 7 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 8 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 9 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 10 | FAIL | — | 1 | 0 | 0 | 0.1 |
+
+### user_profile_fetch / ACP
+
+| Trial | Outcome | Noise | Steps | Retries | Tokens | Sec |
+|---|---|---|---|---|---|---|
+| 1 | FAIL | — | 1 | 0 | 0 | 0.3 |
+| 2 | FAIL | — | 1 | 0 | 0 | 0.2 |
+| 3 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 4 | FAIL | — | 1 | 0 | 0 | 0.2 |
+| 5 | FAIL | — | 1 | 0 | 0 | 0.2 |
+| 6 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 7 | FAIL | — | 1 | 0 | 0 | 0.2 |
+| 8 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 9 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 10 | FAIL | — | 1 | 0 | 0 | 0.1 |
+
+### data_transform / ACP
+
+| Trial | Outcome | Noise | Steps | Retries | Tokens | Sec |
+|---|---|---|---|---|---|---|
+| 1 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 2 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 3 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 4 | FAIL | — | 1 | 0 | 0 | 0.2 |
+| 5 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 6 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 7 | FAIL | — | 1 | 0 | 0 | 0.2 |
+| 8 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 9 | FAIL | — | 1 | 0 | 0 | 0.1 |
+| 10 | FAIL | — | 1 | 0 | 0 | 0.1 |
+
+## Failures
+
+**product_order_json / ACP**
+- trial 1: ABORTED [no noise]
+- trial 2: ABORTED [no noise]
+- trial 3: ABORTED [no noise]
+- trial 4: ABORTED [no noise]
+- trial 5: ABORTED [no noise]
+- trial 6: ABORTED [no noise]
+- trial 7: ABORTED [no noise]
+- trial 8: ABORTED [no noise]
+- trial 9: ABORTED [no noise]
+- trial 10: ABORTED [no noise]
+
+**product_order_json / MCP**
+- trial 1: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZHSGtdDxms7o4585h'}
+- trial 2: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZHzm2VqLV24c1PUnt'}
+- trial 3: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZJbE1wAF1EgGUggVr'}
+- trial 4: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZKCw7VkUZZp5Bd274'}
+- trial 5: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZKoQJK1ca1bbwyWZt'}
+- trial 6: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZLQs7DtusW4H9BZWo'}
+- trial 7: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZMBkVBadAcQEdpHUH'}
+- trial 8: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZMwtcNXHofSDFGS4j'}
+- trial 9: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZNhH8wTNvJ8JNTrEd'}
+- trial 10: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZPfL1QfqBMY7yi6Uj'}
+
+**user_profile_fetch / ACP**
+- trial 1: ABORTED [no noise]
+- trial 2: ABORTED [no noise]
+- trial 3: ABORTED [no noise]
+- trial 4: ABORTED [no noise]
+- trial 5: ABORTED [no noise]
+- trial 6: ABORTED [no noise]
+- trial 7: ABORTED [no noise]
+- trial 8: ABORTED [no noise]
+- trial 9: ABORTED [no noise]
+- trial 10: ABORTED [no noise]
+
+**user_profile_fetch / MCP**
+- trial 1: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZZ9qEX8fDpPdCRcK2'}
+- trial 2: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZZmHaAhRaECub3h2w'}
+- trial 3: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZaSifRRxFTuCYRCbe'}
+- trial 4: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZbA8ZA8tZg7gG2R5R'}
+- trial 5: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZbr41vAsGR1t7m7Jt'}
+- trial 6: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZcgesMW3UBX3sBAdR'}
+- trial 7: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZe2X65dgExhMRaMSr'}
+- trial 8: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZf3HfTmdyrwnqe1C6'}
+- trial 9: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZfd1wpQQvpUp9KhLh'}
+- trial 10: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZgGD2PkUw26MCpH9u'}
+
+**data_transform / ACP**
+- trial 1: ABORTED [no noise]
+- trial 2: ABORTED [no noise]
+- trial 3: ABORTED [no noise]
+- trial 4: ABORTED [no noise]
+- trial 5: ABORTED [no noise]
+- trial 6: ABORTED [no noise]
+- trial 7: ABORTED [no noise]
+- trial 8: ABORTED [no noise]
+- trial 9: ABORTED [no noise]
+- trial 10: ABORTED [no noise]
+
+**data_transform / MCP**
+- trial 1: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZpGAwSDNYVpfzv9go'}
+- trial 2: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZps91nxZ9Lwna7Ps5'}
+- trial 3: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZqyN4v8CxPzrL3xGm'}
+- trial 4: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZrhmCqpyjRtyx5LNK'}
+- trial 5: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZsKigyU1NhsQbQJTK'}
+- trial 6: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZsxAxsTAxhUT6HSbH'}
+- trial 7: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZtc7cvv7WH9MGTXsj'}
+- trial 8: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZuXBYk2nb3j9VwQhT'}
+- trial 9: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZvJKFxpQekGyz6T6U'}
+- trial 10: exception — Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CZwSZw2iPRQzrKYb91iXz'}
+

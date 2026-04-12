@@ -43,6 +43,7 @@ class BaseAgent(ABC):
         self.backend = backend or BackendConfig.anthropic()
         self.logger = logger
         self._total_tokens: int = 0
+        self._tokens_by_label: dict[str, int] = {}   # per-call-type breakdown
         self._current_session_id: Optional[str] = None  # set by ACPSession.run()
         self._client = self._build_client()
 
@@ -83,6 +84,9 @@ class BaseAgent(ABC):
         else:
             text, tokens = self._call_openai_compatible(system, messages, temperature)
 
+        if label:
+            self._tokens_by_label[label] = self._tokens_by_label.get(label, 0) + tokens
+
         if self.logger and label:
             self.logger.llm_call(
                 agent_name=self.name,
@@ -102,13 +106,24 @@ class BaseAgent(ABC):
         messages: list[dict],
         temperature: float,
     ) -> tuple[str, int]:
-        response = self._client.messages.create(
-            model=self.backend.resolved_model,
-            max_tokens=self.max_tokens,
-            temperature=temperature,
-            system=system,
-            messages=messages,
-        )
+        try:
+            response = self._client.messages.create(
+                model=self.backend.resolved_model,
+                max_tokens=self.max_tokens,
+                temperature=temperature,
+                system=system,
+                messages=messages,
+            )
+        except Exception as e:
+            # Surface API errors clearly rather than letting them silently
+            # propagate as a generic ABORTED with 0 tokens.
+            err_str = str(e)
+            if "credit balance" in err_str or "billing" in err_str.lower():
+                raise RuntimeError(
+                    f"Anthropic API billing error — add credits at "
+                    f"console.anthropic.com. Original: {e}"
+                ) from e
+            raise
         text = response.content[0].text
         tokens = response.usage.input_tokens + response.usage.output_tokens
         self._total_tokens += tokens
@@ -148,4 +163,6 @@ class BaseAgent(ABC):
     @abstractmethod
     def reset(self) -> None:
         """Reset agent state for a new session."""
-        ...
+        self._total_tokens = 0
+        self._tokens_by_label = {}
+        self._current_session_id = None

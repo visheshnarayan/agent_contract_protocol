@@ -13,6 +13,52 @@ This scenario stresses the VERIFYING phase most heavily, as the
 RequestingAgent must check not just presence but semantic correctness.
 """
 
+import json as _json
+import re as _re
+
+
+def _evaluate_data_transform(output: str) -> bool:
+    """Deterministic oracle for data_transform."""
+    try:
+        data = _json.loads(output.strip())
+    except Exception:
+        return False
+    required = ["event_id", "transaction_type", "items", "subtotal",
+                "discount_applied", "tax_amount", "total_value",
+                "currency", "processed_at", "metadata"]
+    if not all(k in data for k in required):
+        return False
+    # UUID format
+    if not _re.match(
+        r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+        str(data["event_id"]), _re.IGNORECASE
+    ):
+        return False
+    if data["transaction_type"] not in ("purchase", "refund", "void"):
+        return False
+    # Items array
+    items = data.get("items", [])
+    if not isinstance(items, list) or len(items) == 0:
+        return False
+    for item in items:
+        if not all(k in item for k in ["sku", "quantity", "unit_price"]):
+            return False
+        if not isinstance(item["quantity"], int) or item["quantity"] <= 0:
+            return False
+    # Math: total_value = subtotal - discount + tax  (±0.02 tolerance for floats)
+    subtotal  = float(data.get("subtotal", 0))
+    discount  = float(data.get("discount_applied", 0))
+    tax       = float(data.get("tax_amount", 0))
+    total     = float(data.get("total_value", 0))
+    if abs(total - (subtotal - discount + tax)) > 0.02:
+        return False
+    # Computed subtotal must match items (±0.02)
+    computed_sub = sum(float(i["quantity"]) * float(i["unit_price"]) for i in items)
+    if abs(subtotal - computed_sub) > 0.02:
+        return False
+    return True
+
+
 DATA_TRANSFORM_TASK: dict = {
     "name": "data_transform",
     "goal": (
@@ -43,4 +89,5 @@ DATA_TRANSFORM_TASK: dict = {
         "subtotal = sum of (quantity * unit_price) for all items",
     ],
     "noise_sensitive_fields": ["total_value", "tax_amount", "items", "event_id"],
+    "ground_truth_evaluator": _evaluate_data_transform,
 }

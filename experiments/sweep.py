@@ -36,6 +36,7 @@ CLI
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -265,7 +266,9 @@ class SweepRunner:
         if self.config.base_url:
             cmd += ["--base-url", self.config.base_url]
 
-        result = subprocess.run(cmd, cwd=ROOT)
+        env = os.environ.copy()
+        env["PYTHONUNBUFFERED"] = "1"
+        result = subprocess.run(cmd, cwd=ROOT, env=env)
 
         # Find the run directory that was created for this label
         run_dir = self._find_run_dir(label)

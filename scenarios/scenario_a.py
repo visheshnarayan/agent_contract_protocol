@@ -26,6 +26,31 @@ This scenario tests:
   - Self-correction across contract revisions
 """
 
+import json as _json
+import re as _re
+
+
+def _evaluate_product_order(output: str) -> bool:
+    """Deterministic oracle for product_order_json."""
+    try:
+        data = _json.loads(output.strip())
+    except Exception:
+        return False
+    required = ["product_id", "quantity", "price_usd", "customer_name",
+                "order_timestamp", "validation_status"]
+    if not all(k in data for k in required):
+        return False
+    if not isinstance(data["quantity"], int) or data["quantity"] <= 0:
+        return False
+    if not isinstance(data["price_usd"], (int, float)) or data["price_usd"] < 0:
+        return False
+    if data["validation_status"] not in ("valid", "invalid"):
+        return False
+    if not _re.match(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", str(data["order_timestamp"])):
+        return False
+    return True
+
+
 PRODUCT_ORDER_TASK: dict = {
     "name": "product_order_json",
     "goal": (
@@ -49,4 +74,5 @@ PRODUCT_ORDER_TASK: dict = {
         "Include validation_status field indicating schema correctness",
     ],
     "noise_sensitive_fields": ["quantity", "price_usd", "order_timestamp"],
+    "ground_truth_evaluator": _evaluate_product_order,
 }

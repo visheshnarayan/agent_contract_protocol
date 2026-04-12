@@ -1,0 +1,5 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,num_trials,tcr,tcr_noise_hit,tcr_noise_clean,tp,fp,fn,tn,precision,recall,fp_rate,avg_steps,avg_retries,avg_errors,avg_tokens,avg_execute_tokens,avg_overhead_tokens,avg_verify_count,avg_seconds,noise_hit_count
+2026-04-11_200341_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,ACP,humaneval_has_close_elements,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,21.0,3.0,3.0,9161.3,6242.0,2919.3,4.0,8.73,0
+2026-04-11_200341_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,MCP,humaneval_has_close_elements,3,0.0,,1.0,0,3,0,0,0.0,,1.0,1.0,0.0,0.0,472.0,472.0,0.0,1.0,1.2,0
+2026-04-11_200341_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,ACP,spider_concert_hall,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,17.0,2.0,2.0,6280.0,3469.0,2811.0,3.0,8.56,0
+2026-04-11_200341_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,MCP,spider_concert_hall,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,1.0,0.0,0.0,399.0,399.0,0.0,1.0,1.16,0

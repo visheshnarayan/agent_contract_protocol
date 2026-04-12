@@ -159,11 +159,14 @@ class NoiseType(Enum):
     Types of corruption injected into RespondingAgent responses.
     Simulates hallucinations and tool-call errors at noise rate ε.
     """
-    MISSING_FIELD      = "MISSING_FIELD"       # drop a required JSON field
-    SYNTAX_ERROR       = "SYNTAX_ERROR"        # corrupt JSON brackets / quotes
-    HALLUCINATED_TOOL  = "HALLUCINATED_TOOL"   # replace tool name with invented one
-    TRUNCATED_OUTPUT   = "TRUNCATED_OUTPUT"    # cut the response mid-string
-    WRONG_TYPE         = "WRONG_TYPE"          # change a field value type
+    MISSING_FIELD        = "MISSING_FIELD"        # drop a required JSON field
+    SYNTAX_ERROR         = "SYNTAX_ERROR"         # corrupt JSON brackets / quotes
+    HALLUCINATED_TOOL    = "HALLUCINATED_TOOL"    # replace tool name with invented one
+    TRUNCATED_OUTPUT     = "TRUNCATED_OUTPUT"     # cut the response mid-string
+    WRONG_TYPE           = "WRONG_TYPE"           # change a field value type
+    SEMANTIC_CORRUPTION  = "SEMANTIC_CORRUPTION"  # plausible-but-wrong field content
+                                                  # structurally valid JSON — MCP _is_valid()
+                                                  # passes, oracle fails → FP for MCP
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -348,13 +351,19 @@ class SessionMetrics:
     steps: int = 0
     retries: int = 0
     error_objects_issued: int = 0
-    tokens: int = 0
+    tokens: int = 0                   # total tokens across ALL LLM calls in this session
+    execute_tokens: int = 0           # tokens from execute() + correct() — pure task work
+    overhead_tokens: int = 0          # tokens from negotiation + verification (protocol cost)
+    verify_count: int = 0             # number of verify_result() calls (= execution attempts)
     contract_revisions: int = 0
     negotiation_rounds: int = 0
     final_state: SessionState = SessionState.INIT
     termination_reason: Optional[TerminationReason] = None
     start_time: float = field(default_factory=time.time)
     end_time: Optional[float] = None
+    final_output: Optional[str] = None            # raw output of the last successful execution
+    last_attempted_output: Optional[str] = None   # last output tried (set even on ABORT, for FN measurement)
+    exception_detail: Optional[str] = None        # exception message if session aborted via exception
 
     @property
     def success(self) -> bool:

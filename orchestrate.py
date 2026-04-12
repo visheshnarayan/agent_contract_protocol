@@ -62,6 +62,13 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 sys.path.insert(0, str(ROOT))
 
+# Load .env if present (ANTHROPIC_API_KEY etc.)
+try:
+    from dotenv import load_dotenv
+    load_dotenv(ROOT / ".env")
+except ImportError:
+    pass
+
 ALL_SCENARIOS = [
     # Paper scenarios
     "product_order_json", "user_profile_fetch", "data_transform",
@@ -85,10 +92,15 @@ def cmd_sweep(args) -> None:
     devlog = DevlogAgent(dry_run=args.dry_run)
     if not args.no_scientist:
         scientist_backend = getattr(args, "scientist_backend", None) or args.backend
-        scientist = ScientistAgent(
-            backend="anthropic" if scientist_backend == "anthropic" else "openai_compatible",
-            base_url=args.base_url if scientist_backend != "anthropic" else None,
-        )
+        if scientist_backend == "anthropic":
+            # Always use Sonnet for the scientist — analysis quality matters
+            scientist = ScientistAgent(backend="anthropic")
+        else:
+            # Local backend: use whatever model is loaded
+            scientist = ScientistAgent(
+                backend="openai_compatible",
+                base_url=args.base_url,
+            )
     else:
         scientist = None
 
@@ -198,6 +210,20 @@ def cmd_sweep(args) -> None:
         print(f"  max_neg_rounds:  {rec.next_max_neg_rounds}")
         print(f"  trials:          {rec.next_trials}")
 
+        # Safety guardrails — never let the scientist blow up the sweep size
+        MAX_CELLS = 20   # total cells = len(noise) * len(retries) * len(neg_rounds)
+        proposed_cells = (
+            len(rec.next_noise_rates) *
+            len(rec.next_max_retries) *
+            len(rec.next_max_neg_rounds)
+        )
+        if proposed_cells > MAX_CELLS:
+            print(f"  [guardrail] Scientist proposed {proposed_cells} cells > limit {MAX_CELLS}.")
+            print(f"  [guardrail] Truncating noise_rates to first 5 and max_retries to first 2.")
+            rec.next_noise_rates    = rec.next_noise_rates[:5]
+            rec.next_max_retries    = rec.next_max_retries[:2]
+            rec.next_max_neg_rounds = rec.next_max_neg_rounds[:1]
+
         config.noise_rates = rec.next_noise_rates
         config.max_retries_options = rec.next_max_retries
         config.max_neg_rounds_options = rec.next_max_neg_rounds
@@ -278,6 +304,123 @@ def cmd_analyze(args) -> None:
         print("\nImplementation suggestions:")
         for s in rec.impl_suggestions:
             print(f"  [{s.get('type','?')}] {s.get('description','')} → {s.get('file','')}")
+
+
+# ── Subcommand: status ───────────────────────────────────────────────────────
+
+def cmd_status(args) -> None:
+    """
+    Show live progress of any in-progress or recently completed sweeps.
+    Reads sweep manifests + run directories — no polling, just a snapshot.
+    """
+    import shutil
+
+    sweeps_dir = ROOT / "logs" / "sweeps"
+    runs_dir   = ROOT / "logs" / "runs"
+
+    # ── Active processes ──────────────────────────────────────────────────────
+    import subprocess as sp
+    proc = sp.run(["pgrep", "-fa", "run_tests.py"], capture_output=True, text=True)
+    active_procs = [l for l in proc.stdout.strip().splitlines() if "benchmark" in l]
+
+    print(f"\n{'='*68}")
+    print("  ACP RESEARCH LOOP — STATUS")
+    print(f"{'='*68}")
+
+    if active_procs:
+        print(f"\n  Active processes ({len(active_procs)}):")
+        for p in active_procs:
+            # Extract noise rate from --noise arg
+            parts = p.split()
+            noise = next((parts[i+1] for i, t in enumerate(parts) if t == "--noise"), "?")
+            label = next((parts[i+1] for i, t in enumerate(parts) if t == "--label"), "?")
+            print(f"    running  noise={noise}  label={label}")
+    else:
+        print("\n  No active benchmark processes.")
+
+    # ── Sweeps ────────────────────────────────────────────────────────────────
+    if not sweeps_dir.exists():
+        print("\n  No sweeps directory found.")
+        return
+
+    sweep_dirs = sorted(sweeps_dir.iterdir(), key=lambda d: d.stat().st_mtime, reverse=True)
+    if not sweep_dirs:
+        print("\n  No sweeps found.")
+        return
+
+    n_show = args.n if hasattr(args, "n") else 3
+    print(f"\n  Recent sweeps (last {n_show}):")
+
+    for sweep_dir in sweep_dirs[:n_show]:
+        manifest_path = sweep_dir / "manifest.json"
+        if not manifest_path.exists():
+            print(f"\n  {sweep_dir.name}  (no manifest)")
+            continue
+
+        with open(manifest_path) as f:
+            manifest = json.load(f)
+
+        runs      = manifest.get("runs", [])
+        n_total   = len(runs)
+        n_ok      = sum(1 for r in runs if r.get("status") == "ok")
+        n_failed  = sum(1 for r in runs if r.get("status") == "failed")
+        n_pending = n_total - n_ok - n_failed
+        sweep_status = manifest.get("status", "unknown")
+        cfg = manifest.get("config", {})
+
+        bar_width = 30
+        filled = int(bar_width * n_ok / n_total) if n_total else 0
+        bar = "█" * filled + "░" * (bar_width - filled)
+
+        print(f"\n  ┌─ {sweep_dir.name}")
+        print(f"  │  Status : {sweep_status}  [{bar}] {n_ok}/{n_total} cells")
+        if n_failed:
+            print(f"  │  Failed : {n_failed} cell(s)")
+        print(f"  │  Params : noise={cfg.get('noise_rates')}  "
+              f"max_retries={cfg.get('max_retries_options')}  "
+              f"trials={cfg.get('trials')}  backend={cfg.get('backend')}")
+
+        # Show each cell
+        for r in runs:
+            cell_status = r.get("status", "?")
+            icon = "✓" if cell_status == "ok" else ("✗" if cell_status == "failed" else "…")
+            run_dir_str = r.get("run_dir", "")
+            # Check if results.json exists to know if it's truly done
+            results_done = ""
+            if run_dir_str:
+                rpath = ROOT / run_dir_str / "results.json"
+                results_done = " results.json ✓" if rpath.exists() else " (running…)"
+            elapsed = f"  {r['elapsed_seconds']:.0f}s" if r.get("elapsed_seconds") else ""
+            print(f"  │    {icon}  noise={r['noise_rate']:.2f}  "
+                  f"mr={r['max_retries']}  mn={r['max_neg_rounds']}"
+                  f"{elapsed}{results_done}")
+
+        # Figures
+        figs_dir = sweep_dir / "figures"
+        if figs_dir.exists():
+            figs = list(figs_dir.glob("*.png"))
+            print(f"  │  Figures: {len(figs)} PNG(s) in {figs_dir.relative_to(ROOT)}")
+        else:
+            print(f"  │  Figures: not yet generated")
+
+        # Analysis
+        analysis = sweep_dir / "analysis.md"
+        print(f"  │  Analysis: {'✓ ' + str(analysis.relative_to(ROOT)) if analysis.exists() else 'not yet run'}")
+        print(f"  └─")
+
+    # ── Log tail ──────────────────────────────────────────────────────────────
+    log_path = ROOT / "logs" / "orchestrate_v1.log"
+    if log_path.exists() and log_path.stat().st_size > 0:
+        print(f"\n  Last 15 lines of orchestrate_v1.log:")
+        print(f"  {'-'*60}")
+        lines = log_path.read_text().splitlines()
+        for line in lines[-15:]:
+            print(f"  {line}")
+    else:
+        print(f"\n  Log file empty or not found (output may be buffered).")
+        print(f"  Tip: next run uses PYTHONUNBUFFERED=1 — log will stream in real time.")
+
+    print(f"\n{'='*68}\n")
 
 
 # ── Subcommand: graphs-from-runs ──────────────────────────────────────────────
@@ -419,6 +562,11 @@ def main() -> None:
     p_analyze = sub.add_parser("analyze", help="Run scientist analysis on an existing sweep")
     p_analyze.add_argument("manifest", help="Path to manifest.json")
 
+    # ── status ───────────────────────────────────────────────────────────────
+    p_status = sub.add_parser("status", help="Show progress of active/recent sweeps")
+    p_status.add_argument("-n", type=int, default=3,
+                          help="Number of recent sweeps to show (default: 3)")
+
     # ── graphs-from-runs ──────────────────────────────────────────────────────
     p_gfr = sub.add_parser("graphs-from-runs",
                             help="Build graphs from existing run directories (no formal sweep needed)")
@@ -435,6 +583,8 @@ def main() -> None:
         cmd_graphs(args)
     elif args.command == "analyze":
         cmd_analyze(args)
+    elif args.command == "status":
+        cmd_status(args)
     elif args.command == "graphs-from-runs":
         cmd_graphs_from_runs(args)
 

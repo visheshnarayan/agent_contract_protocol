@@ -1,0 +1,13 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,trial,oracle_success,protocol_success,noise_hit,corruptions,steps,retries,tokens,execute_tokens,overhead_tokens,verify_count,seconds
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,ACP,product_order_json,1,1,1,1,1,17,2,8967,3589,5378,3,11.93
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,ACP,product_order_json,2,1,1,1,1,17,2,7649,3584,4065,3,10.39
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,ACP,product_order_json,3,1,1,0,0,13,1,6057,1974,4083,2,8.86
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,MCP,product_order_json,1,1,1,0,0,1,0,341,341,0,1,0.89
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,MCP,product_order_json,2,1,1,1,1,2,1,719,719,0,2,1.91
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,MCP,product_order_json,3,1,1,0,0,1,0,341,341,0,1,1.41
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,ACP,expense_claim,1,0,0,1,1,21,4,11550,8602,2948,4,11.73
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,ACP,expense_claim,2,0,0,1,2,21,4,12002,7796,4206,4,12.65
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,ACP,expense_claim,3,1,1,0,0,17,2,9030,4770,4260,3,11.97
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,MCP,expense_claim,1,1,1,0,0,1,0,563,563,0,1,1.78
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,MCP,expense_claim,2,1,1,1,1,2,1,1284,1284,0,2,3.68
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,MCP,expense_claim,3,1,1,0,0,1,0,568,568,0,1,2.1

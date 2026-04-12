@@ -24,30 +24,62 @@ acp_implementation/
 │
 ├── acp/                          # Core ACP protocol library
 │   ├── primitives.py             # All enums, state types, and data models
+│   │                             #   — SessionMetrics, Contract, ErrorObject, FSM states
+│   │                             #   — last_attempted_output for FN measurement
 │   ├── fsm.py                    # Session lifecycle FSM (Figure 3 of paper)
-│   ├── ccs.py                    # Central Contract Store
-│   ├── session.py                # ACPSession — the stateful proxy orchestrator
+│   ├── ccs.py                    # Central Contract Store (in-memory session registry)
+│   ├── session.py                # ACPSession — stateful proxy orchestrator
+│   │                             #   — session_verifier param: replaces LLM Stage 2
+│   │                             #   — saves last_attempted_output on every attempt
 │   ├── agents/
-│   │   ├── base.py               # BaseAgent (shared Claude API plumbing)
+│   │   ├── base.py               # BaseAgent (shared API plumbing, per-label token tracking)
 │   │   ├── requesting.py         # RequestingAgent (Planner/Caller)
-│   │   └── responding.py         # RespondingAgent (Executor)
+│   │   │                         #   — verify_result() accepts semantic_fn for deterministic oracle
+│   │   │                         #   — success_criteria = constraints only (not goal text)
+│   │   └── responding.py         # RespondingAgent (Executor, session history as CCS proxy)
 │   └── noise/
-│       └── injector.py           # NoiseInjector (fault simulation for experiments)
+│       └── injector.py           # NoiseInjector (fault simulation)
+│                                 #   — per_session=True: cap at one corruption per session
 │
 ├── baseline/
 │   └── mcp_session.py            # Stateless MCP simulation (fire-and-forget baseline)
+│                                 #   — _extract_json() symmetric with ACP (always on)
+│                                 #   — last_attempted_output for FN/FP measurement
 │
 ├── scenarios/
-│   ├── scenario_a.py             # Product Order JSON (Appendix A of paper)
-│   ├── scenario_b.py             # User Profile Fetch (Appendix B — hallucinated tool)
-│   └── scenario_c.py             # Data Transform (multi-step, computed fields)
+│   ├── __init__.py               # ALL_SCENARIOS registry (name → spec dict)
+│   ├── dataset_scenarios.py      # 5 deterministic benchmark scenarios (primary)
+│   │                             #   — spider_concert_hall, spider_student_advisor
+│   │                             #   — humaneval_has_close_elements, humaneval_sort_third
+│   │                             #   — toolbench_weather_pipeline
+│   │                             #   — each has session_verifier + ground_truth_evaluator
+│   ├── scenario_a.py             # Product Order JSON (legacy, LLM-judged)
+│   ├── scenario_b.py             # User Profile Fetch (legacy)
+│   └── scenario_c.py             # Data Transform (legacy)
 │
-├── experiments/
-│   ├── runner.py                 # ExperimentRunner (ACP vs. MCP comparison)
-│   └── report.py                 # Table generation (mirrors Table 1 of paper)
+├── run_tests.py                  # Unified benchmark runner
+│                                 #   — unit / integration / benchmark / all modes
+│                                 #   — TrialRecord with confusion matrix (TP/FP/FN/TN)
+│                                 #   — results_agg.csv + results_trials.csv per run
+│                                 #   — --noise-per-session flag (per-session noise model)
 │
-├── main.py                       # Entry point (demo / compare / scenario)
-└── pyproject.toml                # uv project file
+├── analyze_runs.py               # Post-run aggregation and plotting
+│                                 #   — --label-prefix to glob runs by name
+│                                 #   — resilience_curves.png, confusion_breakdown.png
+│                                 #   — fp_rate.png, token_efficiency.png, precision_recall.png
+│                                 #   — aggregated.csv + report.md
+│
+├── logs/
+│   ├── runs/<timestamp>_<label>/ # One directory per benchmark run
+│   │   ├── params.json           # All parameters used
+│   │   ├── results.json          # Aggregated data (JSON)
+│   │   ├── results_agg.csv       # Per-(scenario, protocol) aggregate metrics
+│   │   ├── results_trials.csv    # Per-trial rows with confusion labels
+│   │   └── summary.md            # Formatted markdown table
+│   ├── analysis/<timestamp>/     # analyze_runs.py output directories
+│   └── index.md                  # One-line per run index
+│
+└── pyproject.toml                # uv project file (matplotlib, seaborn, numpy included)
 ```
 
 ---

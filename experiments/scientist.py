@@ -66,7 +66,7 @@ class ScientistAgent:
     Uses claude-sonnet-4-6 at temperature=0.3 for analytical consistency.
     """
 
-    MODEL = "claude-sonnet-4-6"
+    MODEL = "claude-sonnet-4-6"   # scientist always gets Sonnet — analysis quality matters
     TEMPERATURE = 0.3
 
     SYSTEM_PROMPT = """\
@@ -175,15 +175,35 @@ The goal is to produce publication-quality evidence for an ICML position paper."
         self._write_analysis(analysis_path, sweep_id, raw, rec_dict)
         print(f"  Analysis written: {analysis_path.relative_to(ROOT)}")
 
+        # Hard caps — prevent runaway sweeps from burning API credits
+        MAX_NOISE_RATES  = 6
+        MAX_RETRY_VALUES = 4
+        MAX_RETRIES_CAP  = 5
+        MAX_TRIALS       = 5
+
+        raw_noise   = rec_dict.get("next_noise_rates", [0.0, 0.1, 0.2, 0.3, 0.5])
+        raw_retries = rec_dict.get("next_max_retries", [3])
+        raw_trials  = rec_dict.get("next_trials", 3)
+
+        capped_noise   = sorted(set(raw_noise))[:MAX_NOISE_RATES]
+        capped_retries = [min(r, MAX_RETRIES_CAP) for r in sorted(set(raw_retries))[:MAX_RETRY_VALUES]]
+        capped_trials  = min(int(raw_trials), MAX_TRIALS)
+
+        if capped_noise != raw_noise or capped_retries != raw_retries or capped_trials != raw_trials:
+            print(f"  [scientist] Recommendations capped:")
+            print(f"    noise_rates: {raw_noise} → {capped_noise}")
+            print(f"    max_retries: {raw_retries} → {capped_retries}")
+            print(f"    trials:      {raw_trials} → {capped_trials}")
+
         rec = ScientistRecommendation(
             sweep_id=sweep_id,
             analysis_path=analysis_path,
             key_findings=rec_dict.get("key_findings", []),
             hypotheses=rec_dict.get("hypotheses", []),
-            next_noise_rates=rec_dict.get("next_noise_rates", [0.0, 0.1, 0.2, 0.3, 0.5]),
-            next_max_retries=rec_dict.get("next_max_retries", [3]),
+            next_noise_rates=capped_noise,
+            next_max_retries=capped_retries,
             next_max_neg_rounds=rec_dict.get("next_max_neg_rounds", [3]),
-            next_trials=rec_dict.get("next_trials", 5),
+            next_trials=capped_trials,
             impl_suggestions=rec_dict.get("impl_suggestions", []),
             stop_condition=rec_dict.get("stop_condition", "continue"),
             confidence=rec_dict.get("confidence", "medium"),
@@ -300,6 +320,9 @@ List each as a specific, actionable change.
 5. **Stop Condition** — should we run more experiments ("continue"), or is the data \
 sufficient for the paper ("sufficient_data"), or are further experiments unlikely to \
 add value ("diminishing_returns")?
+
+**Budget constraint:** Keep next_trials ≤ 5, max_retries values ≤ 5 (at most 4 values), \
+noise_rates ≤ 6 values. We have limited API credits so prioritize the highest-signal experiments.
 
 ---
 

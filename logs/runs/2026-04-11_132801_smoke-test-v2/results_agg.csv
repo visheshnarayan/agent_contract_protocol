@@ -1,0 +1,5 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,num_trials,tcr,tcr_noise_hit,tcr_noise_clean,avg_steps,avg_retries,avg_errors,avg_tokens,avg_execute_tokens,avg_overhead_tokens,avg_verify_count,avg_seconds,noise_hit_count
+2026-04-11_132801_smoke-test-v2,2026-04-11,smoke-test-v2,lm_studio,0.2,ACP,product_order_json,2,0.0,,,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0
+2026-04-11_132801_smoke-test-v2,2026-04-11,smoke-test-v2,lm_studio,0.2,MCP,product_order_json,2,0.0,,,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0
+2026-04-11_132801_smoke-test-v2,2026-04-11,smoke-test-v2,lm_studio,0.2,ACP,expense_claim,2,0.0,,,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0
+2026-04-11_132801_smoke-test-v2,2026-04-11,smoke-test-v2,lm_studio,0.2,MCP,expense_claim,2,0.0,,,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0

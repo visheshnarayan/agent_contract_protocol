@@ -71,13 +71,20 @@ class ACPSession:
         ccs: CentralContractStore,
         config: Optional[SessionConfig] = None,
         noise_injector: Optional[NoiseInjector] = None,
+        session_verifier=None,
         verbose: bool = True,
         logger: Optional["RunLogger"] = None,
     ) -> None:
+        # session_verifier: Optional[Callable[[str], tuple[bool, Optional[str]]]]
+        # When provided, replaces the LLM Stage 2 semantic check in verify_result().
+        # Signature: (raw_output: str) -> (passed: bool, error_detail: Optional[str])
+        # Used for scenarios with deterministic acceptance criteria (test execution,
+        # SQL execution) — eliminates LLM verification false negatives entirely.
         self.session_id = session_id
         self.ccs = ccs
         self.config = config or SessionConfig()
         self.noise_injector = noise_injector
+        self.session_verifier = session_verifier
         self.verbose = verbose
         self.logger = logger
         self.fsm = SessionFSM(session_id)
@@ -108,8 +115,13 @@ class ACPSession:
             SessionMetrics with TCR, steps, retries, error_objects, tokens
         """
         self._metrics.task_name = task_spec.get("name", "unnamed")
+        self.task_spec = task_spec  # stored so noise injector can read sensitive_fields
         requesting_agent.reset()
         responding_agent.reset()
+
+        # Store agent refs for token accounting at finalize time
+        self._requesting_agent = requesting_agent
+        self._responding_agent = responding_agent
 
         # Give agents the session context so LLM calls are tagged correctly
         requesting_agent._current_session_id = self.session_id
@@ -160,6 +172,7 @@ class ACPSession:
 
         except Exception as exc:
             self._log("INTERNAL ERROR", str(exc))
+            self._metrics.exception_detail = str(exc)
             if not self.fsm.state.is_terminal:
                 self.ccs.abort(self.session_id, TerminationReason.EXPLICIT_ABORT, str(exc))
                 self._try_abort(f"exception: {exc}")
@@ -190,7 +203,6 @@ class ACPSession:
 
             # RespondingAgent interprets the contract
             interpretation: Interpretation = responding_agent.interpret_contract(current_contract)
-            self._metrics.tokens += interpretation.can_execute  # proxy
 
             self._log(
                 "INTERPRET",
@@ -295,7 +307,6 @@ class ACPSession:
                 error_obj = self._last_error_object
                 result = responding_agent.correct(current_contract, error_obj, last_output)
 
-            self._metrics.tokens += result.tokens_used
             self._metrics.steps += 1
 
             # Log agent raw output (pre-noise)
@@ -313,6 +324,7 @@ class ACPSession:
                     raw_output,
                     available_tools=current_contract.available_tools,
                     required_fields=list(current_contract.output_schema.keys()),
+                    sensitive_fields=self.task_spec.get("noise_sensitive_fields"),
                 )
                 if self.noise_injector.last_was_corrupted:
                     noise_type = self.noise_injector.last_noise_type.value
@@ -336,11 +348,15 @@ class ACPSession:
             self._transition(SessionState.VERIFYING, f"END_TASK attempt {attempt + 1}")
             self._metrics.steps += 1
 
-            # Verify result against contract
+            # Verify result against contract.
+            # Pass session_verifier (deterministic oracle) when available — it replaces
+            # the LLM Stage 2 check, eliminating false negatives for executable scenarios.
             passed, error_obj = requesting_agent.verify_result(
-                current_contract, raw_output, self.session_id
+                current_contract, raw_output, self.session_id,
+                semantic_fn=self.session_verifier,
             )
             self._metrics.steps += 1
+            self._metrics.verify_count += 1
 
             verify_decision = "PASS" if passed else "FAIL"
             self._log_analysis(
@@ -367,8 +383,14 @@ class ACPSession:
                 ),
             )
 
+            # Always record the last attempted output for FN measurement.
+            # On COMMIT this becomes final_output; on ABORT it lets us check
+            # whether the oracle would have accepted the last attempt.
+            self._metrics.last_attempted_output = raw_output
+
             if passed:
                 self._log("VERIFY PASS", "Output satisfies contract — issuing COMMIT")
+                self._metrics.final_output = raw_output
                 return True
 
             # Verification failed
@@ -436,6 +458,21 @@ class ACPSession:
     # ── Finalization ─────────────────────────────────────────────────────────
 
     def _finalize(self, reason: TerminationReason) -> SessionMetrics:
+        # Sum ALL LLM tokens from both agents — propose_contract, interpret_contract,
+        # evaluate_interpretation, verify_result, execute, correct, revisions — everything.
+        req_tokens  = getattr(self._requesting_agent,  "_total_tokens", 0)
+        resp_tokens = getattr(self._responding_agent, "_total_tokens", 0)
+        self._metrics.tokens = req_tokens + resp_tokens
+
+        # execute_tokens = RespondingAgent's task-execution calls only (pure agentic work)
+        resp_by_label = getattr(self._responding_agent, "_tokens_by_label", {})
+        self._metrics.execute_tokens = (
+            resp_by_label.get("execute", 0) + resp_by_label.get("correct", 0)
+        )
+
+        # overhead_tokens = everything else (negotiation + verification + revisions)
+        self._metrics.overhead_tokens = self._metrics.tokens - self._metrics.execute_tokens
+
         self._metrics.finalize(self.fsm.state, reason)
         self._log(
             "SESSION END",

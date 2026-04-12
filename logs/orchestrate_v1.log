@@ -1,0 +1,587 @@
+  [FAIL]  benchmark
+
+======================================================================
+  BENCHMARK  (backend=lm_studio, trials=3, noise=0.0)
+======================================================================
+  Run directory: logs/runs/2026-04-10_212433_v1_iter1_nr00_mr3_mn3
+  Scenarios:     ['product_order_json', 'user_profile_fetch', 'data_transform']
+  Noise rate:    0.0
+  Trials each:   3
+  Total sessions:18  (ACP + MCP per scenario per trial)
+
+----------------------------------------------------------------------
+  ACP  |  product_order_json
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=9 retries=0 tokens=694 39.4s [no noise]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=693 40.1s [no noise]
+    Trial 3/3 ...
+      COMMITTED  steps=9 retries=0 tokens=615 31.7s [no noise]
+
+----------------------------------------------------------------------
+  MCP  |  product_order_json
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      FAILED   steps=6 retries=3 tokens=4914 130.8s [no noise]
+    Trial 2/3 ...
+      FAILED   steps=6 retries=3 tokens=4809 130.5s [no noise]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=5207 144.5s [no noise]
+
+----------------------------------------------------------------------
+  ACP  |  user_profile_fetch
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=9 retries=0 tokens=594 32.4s [no noise]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=634 31.4s [no noise]
+    Trial 3/3 ...
+      COMMITTED  steps=13 retries=1 tokens=1342 55.8s [no noise]
+
+----------------------------------------------------------------------
+  MCP  |  user_profile_fetch
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      FAILED   steps=6 retries=3 tokens=3823 93.5s [no noise]
+    Trial 2/3 ...
+      FAILED   steps=6 retries=3 tokens=4120 107.8s [no noise]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=3414 81.5s [no noise]
+
+----------------------------------------------------------------------
+  ACP  |  data_transform
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=9 retries=0 tokens=997 59.5s [no noise]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=875 49.6s [no noise]
+    Trial 3/3 ...
+      COMMITTED  steps=9 retries=0 tokens=870 48.6s [no noise]
+
+----------------------------------------------------------------------
+  MCP  |  data_transform
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      FAILED   steps=6 retries=3 tokens=6417 184.7s [no noise]
+    Trial 2/3 ...
+      FAILED   steps=6 retries=3 tokens=6271 179.1s [no noise]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=6286 204.3s [no noise]
+
+======================================================================
+  BENCHMARK RESULTS
+======================================================================
+  scenario/protocol     noise   TCR       steps     retries   err_obj   tokens    sec/trial
+  --------------------  ------  --------  --------  --------  --------  --------  --------
+  product_order_/ACP    0.00    1.00      9.0       0.0       0.0       667       37.1    
+  product_order_/MCP    0.00    0.00      6.0       3.0       0.0       4977      135.3   
+
+  user_profile_f/ACP    0.00    1.00      10.3      0.3       0.3       857       39.9    
+  user_profile_f/MCP    0.00    0.00      6.0       3.0       0.0       3786      94.2    
+
+  data_transform/ACP    0.00    1.00      9.0       0.0       0.0       914       52.6    
+  data_transform/MCP    0.00    0.00      6.0       3.0       0.0       6325      189.4   
+
+  TCR delta (ACP - MCP) per scenario:
+    product_order_json             ACP=1.00  MCP=0.00  [ACP better]
+    user_profile_fetch             ACP=1.00  MCP=0.00  [ACP better]
+    data_transform                 ACP=1.00  MCP=0.00  [ACP better]
+  
+Run saved to: logs/runs/2026-04-10_212433_v1_iter1_nr00_mr3_mn3/
+    params.json  — parameters used
+    results.json — raw aggregated data
+    summary.md   — formatted table
+  Index updated: logs/index.md
+
+======================================================================
+  SUMMARY
+======================================================================
+  Total elapsed: 1646.0s
+  [FAIL]  benchmark
+
+======================================================================
+  BENCHMARK  (backend=lm_studio, trials=3, noise=0.1)
+======================================================================
+  Run directory: logs/runs/2026-04-10_215159_v1_iter1_nr01_mr3_mn3
+  Scenarios:     ['product_order_json', 'user_profile_fetch', 'data_transform']
+  Noise rate:    0.1
+  Trials each:   3
+  Total sessions:18  (ACP + MCP per scenario per trial)
+
+----------------------------------------------------------------------
+  ACP  |  product_order_json
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=9 retries=0 tokens=731 129.4s [no noise]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=660 107.9s [noise×1]
+    Trial 3/3 ...
+      COMMITTED  steps=9 retries=0 tokens=657 41.9s [no noise]
+
+----------------------------------------------------------------------
+  MCP  |  product_order_json
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      FAILED   steps=6 retries=3 tokens=5197 151.9s [noise×1]
+    Trial 2/3 ...
+      FAILED   steps=6 retries=3 tokens=4917 141.0s [noise×2]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=4330 112.8s [no noise]
+
+----------------------------------------------------------------------
+  ACP  |  user_profile_fetch
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=21 retries=3 tokens=2962 111.8s [noise×1]
+    Trial 2/3 ...
+      COMMITTED  steps=13 retries=1 tokens=1269 51.9s [noise×1]
+    Trial 3/3 ...
+      COMMITTED  steps=9 retries=0 tokens=612 32.2s [no noise]
+
+----------------------------------------------------------------------
+  MCP  |  user_profile_fetch
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      FAILED   steps=6 retries=3 tokens=3699 94.2s [noise×1]
+    Trial 2/3 ...
+      FAILED   steps=6 retries=3 tokens=3477 85.0s [noise×2]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=3904 103.8s [no noise]
+
+----------------------------------------------------------------------
+  ACP  |  data_transform
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=9 retries=0 tokens=879 54.1s [no noise]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=676 57.9s [noise×1]
+    Trial 3/3 ...
+      COMMITTED  steps=17 retries=2 tokens=3049 101.1s [no noise]
+
+----------------------------------------------------------------------
+  MCP  |  data_transform
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      FAILED   steps=6 retries=3 tokens=6389 189.7s [noise×1]
+    Trial 2/3 ...
+      FAILED   steps=6 retries=3 tokens=6522 183.9s [noise×2]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=6552 194.3s [no noise]
+
+======================================================================
+  BENCHMARK RESULTS
+======================================================================
+  scenario/protocol     noise   TCR       steps     retries   err_obj   tokens    sec/trial
+  --------------------  ------  --------  --------  --------  --------  --------  --------
+  product_order_/ACP    0.10    1.00      9.0       0.0       0.0       683       93.1    
+  product_order_/MCP    0.10    0.00      6.0       3.0       0.0       4815      135.2   
+
+  user_profile_f/ACP    0.10    1.00      14.3      1.3       1.3       1614      65.3    
+  user_profile_f/MCP    0.10    0.00      6.0       3.0       0.0       3693      94.4    
+
+  data_transform/ACP    0.10    1.00      11.7      0.7       0.7       1535      71.0    
+  data_transform/MCP    0.10    0.00      6.0       3.0       0.0       6488      189.3   
+
+  TCR delta (ACP - MCP) per scenario:
+    product_order_json             ACP=1.00  MCP=0.00  [ACP better]
+    user_profile_fetch             ACP=1.00  MCP=0.00  [ACP better]
+    data_transform                 ACP=1.00  MCP=0.00  [ACP better]
+  
+Run saved to: logs/runs/2026-04-10_215159_v1_iter1_nr01_mr3_mn3/
+    params.json  — parameters used
+    results.json — raw aggregated data
+    summary.md   — formatted table
+  Index updated: logs/index.md
+
+======================================================================
+  SUMMARY
+======================================================================
+  Total elapsed: 1945.6s
+
+======================================================================
+  BENCHMARK  (backend=lm_studio, trials=3, noise=0.2)
+======================================================================
+  Run directory: logs/runs/2026-04-10_222424_v1_iter1_nr02_mr3_mn3
+  Scenarios:     ['product_order_json', 'user_profile_fetch', 'data_transform']
+  Noise rate:    0.2
+  Trials each:   3
+  Total sessions:18  (ACP + MCP per scenario per trial)
+
+----------------------------------------------------------------------
+  ACP  |  product_order_json
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=9 retries=0 tokens=682 41.5s [no noise]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=672 42.6s [noise×1]
+    Trial 3/3 ...
+      COMMITTED  steps=9 retries=0 tokens=650 35.7s [no noise]
+
+----------------------------------------------------------------------
+  MCP  |  product_order_json
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      FAILED   steps=6 retries=3 tokens=4906 139.9s [noise×1]
+    Trial 2/3 ...
+      FAILED   steps=6 retries=3 tokens=5749 177.7s [noise×2]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=4776 128.8s [noise×1]
+
+----------------------------------------------------------------------
+  ACP  |  user_profile_fetch
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=21 retries=3 tokens=2656 100.4s [noise×1]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=605 30.0s [noise×1]
+    Trial 3/3 ...
+      COMMITTED  steps=9 retries=0 tokens=623 32.6s [no noise]
+
+----------------------------------------------------------------------
+  MCP  |  user_profile_fetch
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      FAILED   steps=6 retries=3 tokens=4293 119.0s [noise×1]
+    Trial 2/3 ...
+      FAILED   steps=6 retries=3 tokens=3757 96.8s [noise×2]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=4038 107.6s [noise×1]
+
+----------------------------------------------------------------------
+  ACP  |  data_transform
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=9 retries=0 tokens=863 52.1s [no noise]
+    Trial 2/3 ...
+      COMMITTED  steps=13 retries=1 tokens=1953 88.6s [noise×1]
+    Trial 3/3 ...
+      COMMITTED  steps=9 retries=0 tokens=865 49.2s [no noise]
+
+----------------------------------------------------------------------
+  MCP  |  data_transform
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      FAILED   steps=6 retries=3 tokens=6371 175.4s [noise×1]
+    Trial 2/3 ...
+      FAILED   steps=6 retries=3 tokens=6643 187.3s [noise×2]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=5348 123.2s [noise×1]
+
+======================================================================
+  BENCHMARK RESULTS
+======================================================================
+  scenario/protocol     noise   TCR       steps     retries   err_obj   tokens    sec/trial
+  --------------------  ------  --------  --------  --------  --------  --------  --------
+  product_order_/ACP    0.20    1.00      9.0       0.0       0.0       668       39.9    
+  product_order_/MCP    0.20    0.00      6.0       3.0       0.0       5144      148.8   
+
+  user_profile_f/ACP    0.20    1.00      13.0      1.0       1.0       1295      54.4    
+  user_profile_f/MCP    0.20    0.00      6.0       3.0       0.0       4029      107.8   
+
+  data_transform/ACP    0.20    1.00      10.3      0.3       0.3       1227      63.3    
+  data_transform/MCP    0.20    0.00      6.0       3.0       0.0       6121      162.0   
+
+  TCR delta (ACP - MCP) per scenario:
+    product_order_json             ACP=1.00  MCP=0.00  [ACP better]
+    user_profile_fetch             ACP=1.00  MCP=0.00  [ACP better]
+    data_transform                 ACP=1.00  MCP=0.00  [ACP better]
+  
+Run saved to: logs/runs/2026-04-10_222424_v1_iter1_nr02_mr3_mn3/
+    params.json  — parameters used
+    results.json — raw aggregated data
+    summary.md   — formatted table
+  Index updated: logs/index.md
+
+======================================================================
+  SUMMARY
+======================================================================
+  Total elapsed: 1729.5s
+  [PASS]  benchmark
+
+======================================================================
+  BENCHMARK  (backend=lm_studio, trials=3, noise=0.3)
+======================================================================
+  Run directory: logs/runs/2026-04-10_225314_v1_iter1_nr03_mr3_mn3
+  Scenarios:     ['product_order_json', 'user_profile_fetch', 'data_transform']
+  Noise rate:    0.3
+  Trials each:   3
+  Total sessions:18  (ACP + MCP per scenario per trial)
+
+----------------------------------------------------------------------
+  ACP  |  product_order_json
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=9 retries=0 tokens=621 35.1s [no noise]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=656 36.1s [noise×1]
+    Trial 3/3 ...
+      COMMITTED  steps=9 retries=0 tokens=618 35.8s [no noise]
+
+----------------------------------------------------------------------
+  MCP  |  product_order_json
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      FAILED   steps=6 retries=3 tokens=4557 115.9s [noise×2]
+    Trial 2/3 ...
+      FAILED   steps=7 retries=3 tokens=4746 128.6s [noise×2]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=4929 130.0s [noise×1]
+
+----------------------------------------------------------------------
+  ACP  |  user_profile_fetch
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      ABORTED    steps=21 retries=4 tokens=2783 101.3s [noise×3]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=609 33.6s [noise×1]
+    Trial 3/3 ...
+      COMMITTED  steps=9 retries=0 tokens=596 30.1s [no noise]
+
+----------------------------------------------------------------------
+  MCP  |  user_profile_fetch
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      SUCCESS  steps=5 retries=3 tokens=2741 69.6s [noise×3]
+    Trial 2/3 ...
+      SUCCESS  steps=4 retries=2 tokens=1876 45.4s [noise×1]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=4480 126.7s [noise×1]
+
+----------------------------------------------------------------------
+  ACP  |  data_transform
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=9 retries=0 tokens=1024 60.4s [no noise]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=959 55.2s [noise×1]
+    Trial 3/3 ...
+      COMMITTED  steps=9 retries=0 tokens=868 48.5s [no noise]
+
+----------------------------------------------------------------------
+  MCP  |  data_transform
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      FAILED   steps=6 retries=3 tokens=6239 182.5s [noise×2]
+    Trial 2/3 ...
+      FAILED   steps=6 retries=3 tokens=6747 786.2s [noise×2]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=6616 189.9s [noise×1]
+
+======================================================================
+  BENCHMARK RESULTS
+======================================================================
+  scenario/protocol     noise   TCR       steps     retries   err_obj   tokens    sec/trial
+  --------------------  ------  --------  --------  --------  --------  --------  --------
+  product_order_/ACP    0.30    1.00      9.0       0.0       0.0       632       35.7    
+  product_order_/MCP    0.30    0.00      6.3       3.0       0.0       4744      124.8   
+
+  user_profile_f/ACP    0.30    0.67      13.0      1.3       1.3       1329      55.0    
+  user_profile_f/MCP    0.30    0.67      5.0       2.7       0.0       3032      80.6    
+
+  data_transform/ACP    0.30    1.00      9.0       0.0       0.0       950       54.7    
+  data_transform/MCP    0.30    0.00      6.0       3.0       0.0       6534      386.2   
+
+  TCR delta (ACP - MCP) per scenario:
+    product_order_json             ACP=1.00  MCP=0.00  [ACP better]
+    user_profile_fetch             ACP=0.67  MCP=0.67  [tied]
+    data_transform                 ACP=1.00  MCP=0.00  [ACP better]
+  
+Run saved to: logs/runs/2026-04-10_225314_v1_iter1_nr03_mr3_mn3/
+    params.json  — parameters used
+    results.json — raw aggregated data
+    summary.md   — formatted table
+  Index updated: logs/index.md
+
+======================================================================
+  SUMMARY
+======================================================================
+  Total elapsed: 2212.1s
+  [PASS]  benchmark
+
+======================================================================
+  BENCHMARK  (backend=lm_studio, trials=3, noise=0.5)
+======================================================================
+  Run directory: logs/runs/2026-04-10_233006_v1_iter1_nr05_mr3_mn3
+  Scenarios:     ['product_order_json', 'user_profile_fetch', 'data_transform']
+  Noise rate:    0.5
+  Trials each:   3
+  Total sessions:18  (ACP + MCP per scenario per trial)
+
+----------------------------------------------------------------------
+  ACP  |  product_order_json
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=9 retries=0 tokens=682 39.0s [no noise]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=718 38.3s [noise×1]
+    Trial 3/3 ...
+      ABORTED    steps=21 retries=4 tokens=3140 124.7s [noise×3]
+
+----------------------------------------------------------------------
+  MCP  |  product_order_json
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      SUCCESS  steps=4 retries=2 tokens=3281 97.5s [noise×2]
+    Trial 2/3 ...
+      FAILED   steps=6 retries=3 tokens=4417 114.8s [noise×2]
+    Trial 3/3 ...
+      SUCCESS  steps=5 retries=3 tokens=3884 1001.8s [noise×3]
+
+----------------------------------------------------------------------
+  ACP  |  user_profile_fetch
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=9 retries=0 tokens=642 33.5s [no noise]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=663 353.2s [noise×1]
+    Trial 3/3 ...
+      ABORTED    steps=21 retries=4 tokens=2849 581.4s [noise×4]
+
+----------------------------------------------------------------------
+  MCP  |  user_profile_fetch
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      FAILED   steps=6 retries=3 tokens=3953 142.1s [noise×2]
+    Trial 2/3 ...
+      SUCCESS  steps=3 retries=1 tokens=1237 468.0s [noise×2]
+    Trial 3/3 ...
+      SUCCESS  steps=4 retries=2 tokens=2056 51.2s [noise×2]
+
+----------------------------------------------------------------------
+  ACP  |  data_transform
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      COMMITTED  steps=9 retries=0 tokens=890 61.3s [no noise]
+    Trial 2/3 ...
+      COMMITTED  steps=9 retries=0 tokens=917 429.6s [noise×1]
+    Trial 3/3 ...
+      COMMITTED  steps=17 retries=2 tokens=3067 123.7s [noise×3]
+
+----------------------------------------------------------------------
+  MCP  |  data_transform
+----------------------------------------------------------------------
+    Trial 1/3 ...
+      SUCCESS  steps=5 retries=3 tokens=5185 150.1s [noise×3]
+    Trial 2/3 ...
+      FAILED   steps=6 retries=3 tokens=6421 181.0s [noise×2]
+    Trial 3/3 ...
+      FAILED   steps=6 retries=3 tokens=6624 204.4s [noise×3]
+
+======================================================================
+  BENCHMARK RESULTS
+======================================================================
+  scenario/protocol     noise   TCR       steps     retries   err_obj   tokens    sec/trial
+  --------------------  ------  --------  --------  --------  --------  --------  --------
+  product_order_/ACP    0.50    0.67      13.0      1.3       1.3       1513      67.3    
+  product_order_/MCP    0.50    0.67      5.0       2.7       0.0       3861      404.7   
+
+  user_profile_f/ACP    0.50    0.67      13.0      1.3       1.3       1385      322.7   
+  user_profile_f/MCP    0.50    0.67      4.3       2.0       0.0       2415      220.5   
+
+  data_transform/ACP    0.50    1.00      11.7      0.7       0.7       1625      204.9   
+  data_transform/MCP    0.50    0.33      5.7       3.0       0.0       6077      178.5   
+
+  TCR delta (ACP - MCP) per scenario:
+    product_order_json             ACP=0.67  MCP=0.67  [tied]
+    user_profile_fetch             ACP=0.67  MCP=0.67  [tied]
+    data_transform                 ACP=1.00  MCP=0.33  [ACP better]
+  
+Run saved to: logs/runs/2026-04-10_233006_v1_iter1_nr05_mr3_mn3/
+    params.json  — parameters used
+    results.json — raw aggregated data
+    summary.md   — formatted table
+  Index updated: logs/index.md
+
+======================================================================
+  SUMMARY
+======================================================================
+  Total elapsed: 4196.6s
+  [PASS]  benchmark
+
+======================================================================
+  ACP RESEARCH ORCHESTRATOR
+  Max iterations: 1
+  Initial noise rates: [0.0, 0.1, 0.2, 0.3, 0.5]
+  Initial max_retries: [3]
+  Backend: lm_studio  |  Trials: 3
+  Dry run: False
+======================================================================
+
+
+######################################################################
+  ITERATION 1/1
+  Label: v1_iter1
+  noise_rates: [0.0, 0.1, 0.2, 0.3, 0.5]
+  max_retries: [3]
+######################################################################
+
+[step 1/4] Running sweep...
+
+======================================================================
+  SWEEP: 2026-04-10_212433_v1_iter1
+  Cells: 5  (5 noise × 1 max_retries × 1 max_neg_rounds)
+  Trials per cell: 3
+  Scenarios: ['product_order_json', 'user_profile_fetch', 'data_transform']
+  Backend: lm_studio
+======================================================================
+
+
+  [1/5]  noise=0.0  max_retries=3  max_neg_rounds=3
+  → FAILED (rc=1)  1646s  run_dir=2026-04-10_212433_v1_iter1_nr00_mr3_mn3
+
+  [2/5]  noise=0.1  max_retries=3  max_neg_rounds=3
+  → FAILED (rc=1)  1946s  run_dir=2026-04-10_215159_v1_iter1_nr01_mr3_mn3
+
+  [3/5]  noise=0.2  max_retries=3  max_neg_rounds=3
+  → ok  1730s  run_dir=2026-04-10_222424_v1_iter1_nr02_mr3_mn3
+
+  [4/5]  noise=0.3  max_retries=3  max_neg_rounds=3
+  → ok  2212s  run_dir=2026-04-10_225314_v1_iter1_nr03_mr3_mn3
+
+  [5/5]  noise=0.5  max_retries=3  max_neg_rounds=3
+  → ok  4197s  run_dir=2026-04-10_233006_v1_iter1_nr05_mr3_mn3
+
+======================================================================
+  Sweep complete: PARTIAL
+  Manifest: logs/sweeps/2026-04-10_212433_v1_iter1/manifest.json
+  3 cells OK, 2 cells failed
+======================================================================
+
+
+[step 2/4] Generating graphs...
+
+[graphs] Generating figures for sweep: 2026-04-10_212433_v1_iter1
+  Scenarios: ['data_transform', 'product_order_json', 'user_profile_fetch']
+  Noise rates: [0.2, 0.3, 0.5]
+  Max retries values: [3]
+  Output: logs/sweeps/2026-04-10_212433_v1_iter1/figures
+
+  [saved] resilience_curve.png
+  [saved] token_efficiency.png
+  [saved] step_overhead.png
+  [saved] retry_distribution.png
+  [saved] error_recovery.png
+
+[graphs] 5 figures saved to logs/sweeps/2026-04-10_212433_v1_iter1/figures
+  resilience_curve.png
+  token_efficiency.png
+  step_overhead.png
+  retry_distribution.png
+  error_recovery.png
+
+[step 3/4] Scientist skipped (--no-scientist)
+
+[step 4/4] Committing results + updating devlog...
+[devlog] Committed: 'results: v1_iter1 (iter 1)'  [experiment/noise-sweep_iter1-impl 1957147] results: v1_iter1 (iter 1)
+[devlog] Appended entry 006 to devlog/DEV_LOG.md
+[devlog] Committed: 'devlog: entry 006 — 2026-04-10_212433_v1_iter1'  [experiment/noise-sweep_iter1-impl 129280d] devlog: entry 006 — 2026-04-10_212433_v1_iter1
+
+[orchestrate] No scientist recommendation — stopping after iteration 1
+
+======================================================================
+  ORCHESTRATION COMPLETE
+  1 iteration(s) run
+  Last sweep: logs/sweeps/2026-04-10_212433_v1_iter1
+======================================================================
+

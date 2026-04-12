@@ -77,6 +77,7 @@ Always respond in the JSON format specified in each prompt."""
         self._conversation: list[dict] = []
 
     def reset(self) -> None:
+        super().reset()
         self._conversation = []
 
     # ── Contract Proposal ────────────────────────────────────────────────────
@@ -85,44 +86,64 @@ Always respond in the JSON format specified in each prompt."""
         """
         Given a task specification dict, generate a Contract.
 
+        The output_schema and constraints are taken DIRECTLY from the task spec
+        to prevent schema drift between the contract and the ground-truth evaluator.
+        The LLM only writes a one-sentence task_description — it does not invent
+        field names, format requirements, or success criteria.
+
         The task_spec should include:
           - name: str
           - goal: str
-          - output_fields: list[str]  (required output fields)
+          - output_fields: dict[str, str]  (field → type hint)
           - available_tools: list[str]
           - constraints: list[str]
-
-        Returns a Contract with clear output_schema and success_criteria.
         """
-        prompt = f"""Create an ACP contract for the following task.
+        goal        = task_spec.get("goal", task_spec.get("name", ""))
+        constraints = task_spec.get("constraints", [])
+        output_fields = task_spec.get("output_fields", {})
+        available_tools = task_spec.get("available_tools", [])
 
-Task Specification:
-{json.dumps(task_spec, indent=2)}
+        # success_criteria is derived ONLY from constraints — not from goal.
+        #
+        # The goal text often contains input-spec values (e.g. "meal: $45.00") that
+        # are meant to instruct the executor, NOT to constrain the verifier.  If the
+        # goal text is embedded in success_criteria, the Stage 2 LLM verifier checks
+        # those specific values (e.g. exact dollar amounts) even when the oracle does
+        # not.  This produces false-negative verifier rejections at ε=0 (Strictness Tax).
+        #
+        # The correct separation:
+        #   task_description  → executor gets task goal + input values (via goal text)
+        #   success_criteria  → verifier gets only the machine-checkable output constraints
+        #
+        # When no constraints are provided, fall back to goal so the verifier still has
+        # something meaningful to check.
+        success_criteria = '; '.join(constraints) if constraints else goal
 
-Generate a precise contract with:
-1. A clear task_description (one sentence)
-2. A detailed output_schema (required fields with types)
-3. Specific success_criteria (what constitutes a valid completion)
-4. Any applicable constraints
+        # Use LLM only for the human-readable one-sentence task_description.
+        # Feed it the full goal (including input-spec values) so the executor knows
+        # exactly what to generate.
+        prompt = f"""Write a single clear sentence describing this task for an executor agent.
+Include any specific values mentioned in the goal (amounts, statuses, formats) so the
+executor knows exactly what to produce.
 
-Respond with ONLY this JSON structure:
-{{
-  "task_description": "...",
-  "output_schema": {{"field_name": "type", ...}},
-  "success_criteria": "...",
-  "available_tools": [...],
-  "constraints": [...]
-}}"""
+Task goal: {goal}
+Output fields: {list(output_fields.keys()) if isinstance(output_fields, dict) else output_fields}
 
-        text, _ = self._call(self.SYSTEM_PROMPT, [{"role": "user", "content": prompt}], label="propose_contract")
+Respond with ONLY: {{"task_description": "one sentence here"}}"""
+
+        text, _ = self._call(
+            self.SYSTEM_PROMPT,
+            [{"role": "user", "content": prompt}],
+            label="propose_contract",
+        )
         data = self._extract_json(text)
 
         return Contract(
-            task_description=data.get("task_description", task_spec.get("goal", "")),
-            output_schema=data.get("output_schema", {}),
-            success_criteria=data.get("success_criteria", ""),
-            available_tools=data.get("available_tools", task_spec.get("available_tools", [])),
-            constraints=data.get("constraints", task_spec.get("constraints", [])),
+            task_description=data.get("task_description", goal),
+            output_schema=output_fields,   # grounded in task spec — no LLM drift
+            success_criteria=success_criteria,
+            available_tools=available_tools,
+            constraints=constraints,
             revision=0,
         )
 
@@ -210,41 +231,184 @@ Respond with ONLY this JSON:
         contract: Contract,
         raw_output: str,
         session_id: str,
+        semantic_fn=None,
     ) -> tuple[bool, Optional[ErrorObject]]:
         """
         Verify execution output against the contract's success criteria.
 
+        Two-stage verification:
+          Stage 1 — Deterministic structural check (no LLM call):
+            - JSON parse
+            - Required fields present
+            - Basic type compatibility
+            This stage catches structural errors regardless of LLM quality and
+            generates precise ErrorObjects that guide self-correction.
+
+          Stage 2 — Semantic check (deterministic oracle OR LLM fallback):
+            Only reached if Stage 1 passes.
+
+            If `semantic_fn` is provided (a callable from the task spec's
+            session_verifier), it is called instead of the LLM.  It must have
+            signature: (output: str) -> tuple[bool, Optional[str]]
+            where the str is an error detail / correction hint on failure.
+            This eliminates LLM verification false negatives entirely for
+            scenarios with deterministic acceptance criteria (test execution,
+            SQL execution, schema validators).
+
+            If `semantic_fn` is None, falls back to the LLM Stage 2 check.
+
         Returns:
           (passed: bool, error_object: Optional[ErrorObject])
-
-        If passed=False, the ErrorObject contains a specific correction_hint
-        that the protocol will send back to the RespondingAgent as an ERROR frame.
         """
-        prompt = f"""Verify whether the execution output satisfies the contract.
+        import json as _json
+
+        # ── Stage 1: Deterministic structural check ──────────────────────────
+        stripped = raw_output.strip()
+
+        # 1a. JSON parse
+        try:
+            data_obj = _json.loads(stripped)
+        except (_json.JSONDecodeError, ValueError) as e:
+            return False, ErrorObject(
+                error_code=ErrorCode.SYNTAX_ERROR,
+                description=f"Output is not valid JSON: {e}",
+                correction_hint=(
+                    "Return ONLY a valid JSON object. Do not include markdown "
+                    "code fences, prose, or trailing commas. Ensure all braces "
+                    "and quotes are properly closed."
+                ),
+                session_id=session_id,
+                received=stripped[:200],
+            )
+
+        if not isinstance(data_obj, dict):
+            return False, ErrorObject(
+                error_code=ErrorCode.SCHEMA_VIOLATION,
+                description=f"Output must be a JSON object, got {type(data_obj).__name__}",
+                correction_hint="Return a JSON object {{ ... }}, not an array or primitive.",
+                session_id=session_id,
+                received=type(data_obj).__name__,
+            )
+
+        # 1b. Required fields present
+        schema = contract.output_schema  # dict[str, type_hint_str]
+        required_fields = list(schema.keys()) if isinstance(schema, dict) else []
+        for field_name in required_fields:
+            if field_name not in data_obj:
+                return False, ErrorObject(
+                    error_code=ErrorCode.MISSING_FIELD,
+                    description=f"Required field '{field_name}' is missing from the output.",
+                    correction_hint=(
+                        f"Add the missing field '{field_name}' with type "
+                        f"'{schema.get(field_name, 'unknown')}' to your JSON output."
+                    ),
+                    session_id=session_id,
+                    offending_field=field_name,
+                    expected=schema.get(field_name),
+                    received="<missing>",
+                )
+
+        # 1c. Basic type compatibility (string hints: "string", "int"/"integer",
+        #     "float"/"number", "bool"/"boolean", "list"/"array", "dict"/"object")
+        _TYPE_MAP = {
+            "string": str,  "str": str,
+            "int": (int, float),  "integer": (int, float),
+            "float": (int, float),  "number": (int, float),
+            "bool": bool,  "boolean": bool,
+            "list": list,  "array": list,
+            "dict": dict,  "object": dict,
+        }
+        if isinstance(schema, dict):
+            for field_name, type_hint in schema.items():
+                if field_name not in data_obj:
+                    continue  # already caught above
+                expected_py = _TYPE_MAP.get(str(type_hint).lower().strip())
+                if expected_py and not isinstance(data_obj[field_name], expected_py):
+                    # bool is a subclass of int in Python — skip int checks for bools
+                    if expected_py in ((int, float),) and isinstance(data_obj[field_name], bool):
+                        return False, ErrorObject(
+                            error_code=ErrorCode.WRONG_TYPE,
+                            description=(
+                                f"Field '{field_name}' has type bool but expected numeric."
+                            ),
+                            correction_hint=(
+                                f"Set '{field_name}' to a number, not true/false."
+                            ),
+                            session_id=session_id,
+                            offending_field=field_name,
+                            expected=type_hint,
+                            received=type(data_obj[field_name]).__name__,
+                        )
+                    elif not isinstance(data_obj[field_name], expected_py):
+                        return False, ErrorObject(
+                            error_code=ErrorCode.WRONG_TYPE,
+                            description=(
+                                f"Field '{field_name}' has wrong type: "
+                                f"expected {type_hint}, got {type(data_obj[field_name]).__name__}."
+                            ),
+                            correction_hint=(
+                                f"Change '{field_name}' to type {type_hint}. "
+                                f"Current value: {repr(data_obj[field_name])[:80]}"
+                            ),
+                            session_id=session_id,
+                            offending_field=field_name,
+                            expected=type_hint,
+                            received=type(data_obj[field_name]).__name__,
+                        )
+
+        # ── Stage 2: Semantic check ───────────────────────────────────────────
+        # Deterministic oracle (semantic_fn) takes priority over LLM check.
+        # This eliminates false negatives for scenarios with executable oracles.
+        if semantic_fn is not None:
+            try:
+                result = semantic_fn(raw_output)
+                sem_passed, detail = (result if isinstance(result, tuple) else (result, None))
+            except Exception as exc:
+                sem_passed, detail = False, f"Verifier raised exception: {exc}"
+
+            if sem_passed:
+                return True, None
+
+            return False, ErrorObject(
+                error_code=ErrorCode.VERIFICATION_FAILED,
+                description=detail or "Output did not satisfy the acceptance criteria.",
+                correction_hint=(
+                    detail or
+                    "Fix the output so it satisfies all stated constraints and passes execution."
+                ),
+                session_id=session_id,
+            )
+
+        # ── Stage 2b: LLM semantic check (fallback when no oracle) ───────────
+        # IMPORTANT: only fail on explicit violations of the stated constraints.
+        # Do NOT invent format requirements or additional rules not in the contract.
+        prompt = f"""The execution output has passed structural validation (valid JSON, all
+required fields present with correct types).
+
+Now verify SEMANTIC correctness against the explicit constraints below.
 
 {contract.to_prompt_block()}
 
-Execution Output:
+Execution Output (structurally valid):
 {raw_output}
 
-Verification steps — check in this order and stop at the first failure:
-1. SYNTAX: Is the output valid JSON? If not → SYNTAX_ERROR
-2. SCHEMA: Are all fields in output_schema present with the correct types?
-   If a field is missing → MISSING_FIELD
-   If a field has the wrong type → WRONG_TYPE
-3. SEMANTICS: Does the output satisfy success_criteria?
-   Only fail here if the output is structurally valid but semantically wrong.
-   If the value is close but not exact (e.g. rounding), prefer PASS with a note.
+Verification rules:
+- Check ONLY the constraints listed in the contract above
+- If a computed field (e.g. total, sum, product) is required, verify the math
+- If an enum value is required (e.g. status, type), verify it is one of the allowed values
+- Do NOT invent format requirements (e.g. ID patterns, date formats) not stated in the contract
+- If the output satisfies all stated constraints, return passed=true even if you would
+  personally prefer different formatting or naming
 
 Respond with ONLY this JSON:
 {{
   "passed": true or false,
-  "error_code": "SYNTAX_ERROR|MISSING_FIELD|WRONG_TYPE|SCHEMA_VIOLATION|VERIFICATION_FAILED|null",
-  "description": "what went wrong (null if passed)",
-  "offending_field": "which field (null if not applicable)",
-  "expected": "what was expected (null if not applicable)",
-  "received": "what was received (null if not applicable)",
-  "correction_hint": "specific actionable guidance — name the exact field and required fix"
+  "error_code": "SEMANTIC_ERROR|VERIFICATION_FAILED|null",
+  "description": "which explicit constraint was violated (null if passed)",
+  "offending_field": "which field has the wrong value (null if not applicable)",
+  "expected": "what value/constraint was expected (null if not applicable)",
+  "received": "what value was actually present (null if not applicable)",
+  "correction_hint": "name the exact field and the specific constraint it must satisfy"
 }}"""
 
         text, tokens = self._call(

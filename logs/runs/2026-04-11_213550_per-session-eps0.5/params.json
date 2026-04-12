@@ -1,0 +1,25 @@
+{
+  "run_id": "2026-04-11_213550_per-session-eps0.5",
+  "date": "2026-04-11",
+  "time": "21:35:50",
+  "label": "per-session-eps0.5",
+  "backend": "anthropic",
+  "model": null,
+  "base_url": null,
+  "trials": 5,
+  "noise_rate": 0.5,
+  "noise_seed_base": 42,
+  "acp_max_retries": 3,
+  "acp_max_negotiation_rounds": 3,
+  "mcp_max_retries": 3,
+  "mcp_helper_agent": true,
+  "mcp_rule_repair": true,
+  "noise_model": "per_call",
+  "scenarios": [
+    "humaneval_has_close_elements",
+    "humaneval_sort_third",
+    "spider_concert_hall",
+    "spider_student_advisor",
+    "toolbench_weather_pipeline"
+  ]
+}

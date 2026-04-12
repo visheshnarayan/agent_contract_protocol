@@ -1,0 +1,11 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,num_trials,tcr,tcr_noise_hit,tcr_noise_clean,tp,fp,fn,tn,precision,recall,fp_rate,avg_steps,avg_retries,avg_errors,avg_tokens,avg_execute_tokens,avg_overhead_tokens,avg_verify_count,avg_seconds,noise_hit_count
+2026-04-11_212205_per-session-eps0.1,2026-04-11,per-session-eps0.1,anthropic,0.1,ACP,humaneval_has_close_elements,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,17.8,2.2,2.2,7344.8,4423.8,2921.0,3.2,8.57,3
+2026-04-11_212205_per-session-eps0.1,2026-04-11,per-session-eps0.1,anthropic,0.1,MCP,humaneval_has_close_elements,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,1.2,0.2,0.0,580.8,580.8,0.0,1.2,1.37,1
+2026-04-11_212205_per-session-eps0.1,2026-04-11,per-session-eps0.1,anthropic,0.1,ACP,humaneval_sort_third,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,17.8,2.2,2.2,8198.4,5163.4,3035.0,3.2,9.29,3
+2026-04-11_212205_per-session-eps0.1,2026-04-11,per-session-eps0.1,anthropic,0.1,MCP,humaneval_sort_third,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,1.2,0.2,0.0,702.0,702.0,0.0,1.2,1.73,1
+2026-04-11_212205_per-session-eps0.1,2026-04-11,per-session-eps0.1,anthropic,0.1,ACP,spider_concert_hall,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,17.0,2.0,2.0,6305.8,3486.6,2819.2,3.0,8.66,3
+2026-04-11_212205_per-session-eps0.1,2026-04-11,per-session-eps0.1,anthropic,0.1,MCP,spider_concert_hall,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,1.2,0.2,0.0,487.6,487.6,0.0,1.2,1.28,1
+2026-04-11_212205_per-session-eps0.1,2026-04-11,per-session-eps0.1,anthropic,0.1,ACP,spider_student_advisor,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,17.8,2.2,2.2,5998.4,3336.4,2662.0,3.2,7.64,3
+2026-04-11_212205_per-session-eps0.1,2026-04-11,per-session-eps0.1,anthropic,0.1,MCP,spider_student_advisor,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,1.2,0.2,0.0,414.4,414.4,0.0,1.2,0.92,1
+2026-04-11_212205_per-session-eps0.1,2026-04-11,per-session-eps0.1,anthropic,0.1,ACP,toolbench_weather_pipeline,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,14.6,1.4,1.4,6561.2,3011.0,3550.2,2.4,9.69,2
+2026-04-11_212205_per-session-eps0.1,2026-04-11,per-session-eps0.1,anthropic,0.1,MCP,toolbench_weather_pipeline,5,1.0,1.0,1.0,5,0,0,0,1.0,1.0,0.0,1.2,0.2,0.0,665.8,665.8,0.0,1.2,1.42,1

@@ -1,0 +1,9 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,trial,oracle_success,protocol_success,noise_hit,corruptions,steps,retries,tokens,execute_tokens,overhead_tokens,verify_count,seconds
+2026-04-11_134553_smoke-test-v3,2026-04-11,smoke-test-v3,lm_studio,0.2,ACP,product_order_json,1,0,0,1,1,21,4,10592,3380,7212,4,93.8
+2026-04-11_134553_smoke-test-v3,2026-04-11,smoke-test-v3,lm_studio,0.2,ACP,product_order_json,2,1,1,1,1,13,1,5071,1555,3516,2,43.74
+2026-04-11_134553_smoke-test-v3,2026-04-11,smoke-test-v3,lm_studio,0.2,MCP,product_order_json,1,0,0,1,1,6,3,4717,3714,1003,5,130.38
+2026-04-11_134553_smoke-test-v3,2026-04-11,smoke-test-v3,lm_studio,0.2,MCP,product_order_json,2,0,0,1,2,6,3,5055,4018,1037,5,145.68
+2026-04-11_134553_smoke-test-v3,2026-04-11,smoke-test-v3,lm_studio,0.2,ACP,expense_claim,1,0,0,1,1,21,4,8443,2736,5707,4,77.12
+2026-04-11_134553_smoke-test-v3,2026-04-11,smoke-test-v3,lm_studio,0.2,ACP,expense_claim,2,1,1,1,1,13,1,6072,2036,4036,2,60.33
+2026-04-11_134553_smoke-test-v3,2026-04-11,smoke-test-v3,lm_studio,0.2,MCP,expense_claim,1,0,0,1,1,6,3,5615,4458,1157,5,628.57
+2026-04-11_134553_smoke-test-v3,2026-04-11,smoke-test-v3,lm_studio,0.2,MCP,expense_claim,2,0,0,1,2,6,3,5227,3668,1559,5,191.16

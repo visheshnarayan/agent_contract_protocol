@@ -1,0 +1,171 @@
+[
+  {
+    "protocol": "ACP",
+    "scenario": "product_order_json",
+    "noise_rate": 0.2,
+    "num_trials": 2,
+    "tcr": 0.0,
+    "tcr_noise_hit": null,
+    "tcr_noise_clean": 0.0,
+    "noise_hit_count": 0,
+    "avg_steps": 1.0,
+    "avg_retries": 0.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 0.0,
+    "avg_seconds": 8.738040924072266e-05,
+    "failures": [
+      "trial 1: EXCEPTION [no noise] \u2014 Object of type function is not JSON serializable",
+      "trial 2: EXCEPTION [no noise] \u2014 Object of type function is not JSON serializable"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": false,
+        "protocol_success": false,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 1,
+        "retries": 0,
+        "tokens": 0,
+        "seconds": 0.0
+      },
+      {
+        "trial": 2,
+        "success": false,
+        "protocol_success": false,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 1,
+        "retries": 0,
+        "tokens": 0,
+        "seconds": 0.0
+      }
+    ]
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "product_order_json",
+    "noise_rate": 0.2,
+    "num_trials": 2,
+    "tcr": 0.0,
+    "tcr_noise_hit": 0.0,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 2,
+    "avg_steps": 6.0,
+    "avg_retries": 3.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 4716.5,
+    "avg_seconds": 130.32690298557281,
+    "failures": [
+      "trial 1: FAILED [noise\u00d71]",
+      "trial 2: FAILED [noise\u00d72]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": false,
+        "protocol_success": false,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 6,
+        "retries": 3,
+        "tokens": 4815,
+        "seconds": 133.28
+      },
+      {
+        "trial": 2,
+        "success": false,
+        "protocol_success": false,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 6,
+        "retries": 3,
+        "tokens": 4618,
+        "seconds": 127.38
+      }
+    ]
+  },
+  {
+    "protocol": "ACP",
+    "scenario": "expense_claim",
+    "noise_rate": 0.2,
+    "num_trials": 2,
+    "tcr": 0.0,
+    "tcr_noise_hit": null,
+    "tcr_noise_clean": 0.0,
+    "noise_hit_count": 0,
+    "avg_steps": 1.0,
+    "avg_retries": 0.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 0.0,
+    "avg_seconds": 0.00011706352233886719,
+    "failures": [
+      "trial 1: EXCEPTION [no noise] \u2014 Object of type function is not JSON serializable",
+      "trial 2: EXCEPTION [no noise] \u2014 Object of type function is not JSON serializable"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": false,
+        "protocol_success": false,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 1,
+        "retries": 0,
+        "tokens": 0,
+        "seconds": 0.0
+      },
+      {
+        "trial": 2,
+        "success": false,
+        "protocol_success": false,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 1,
+        "retries": 0,
+        "tokens": 0,
+        "seconds": 0.0
+      }
+    ]
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "expense_claim",
+    "noise_rate": 0.2,
+    "num_trials": 2,
+    "tcr": 1.0,
+    "tcr_noise_hit": 1.0,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 2,
+    "avg_steps": 4.0,
+    "avg_retries": 2.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 2491.5,
+    "avg_seconds": 62.2080956697464,
+    "failures": [],
+    "trials": [
+      {
+        "trial": 1,
+        "success": true,
+        "protocol_success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 4,
+        "retries": 2,
+        "tokens": 2527,
+        "seconds": 63.82
+      },
+      {
+        "trial": 2,
+        "success": true,
+        "protocol_success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 4,
+        "retries": 2,
+        "tokens": 2456,
+        "seconds": 60.6
+      }
+    ]
+  }
+]

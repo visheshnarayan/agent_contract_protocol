@@ -45,9 +45,14 @@ class MCPMetrics:
     retries: int = 0
     helper_agent_invocations: int = 0
     tokens: int = 0
+    execute_tokens: int = 0    # tokens from main retry loop (pure task work)
+    overhead_tokens: int = 0   # tokens from helper agent invocations
+    verify_count: int = 0      # number of _is_valid() calls (= execution attempts)
     success: bool = False
     start_time: float = field(default_factory=time.time)
     end_time: Optional[float] = None
+    final_output: Optional[str] = None            # raw output that passed validation
+    last_attempted_output: Optional[str] = None   # last output tried (set even on failure, for FN measurement)
 
     def to_session_metrics(self) -> SessionMetrics:
         """Convert to SessionMetrics for unified reporting."""
@@ -96,6 +101,7 @@ Return ONLY the corrected JSON output with all required fields."""
         self,
         max_retries: int = 3,
         use_helper_agent: bool = True,
+        use_rule_repair: bool = True,
         noise_injector: Optional[NoiseInjector] = None,
         backend: Optional[BackendConfig] = None,
         verbose: bool = True,
@@ -103,6 +109,7 @@ Return ONLY the corrected JSON output with all required fields."""
     ) -> None:
         self.max_retries = max_retries
         self.use_helper_agent = use_helper_agent
+        self.use_rule_repair = use_rule_repair
         self.noise_injector = noise_injector
         self.verbose = verbose
         self.backend = backend or BackendConfig.anthropic()
@@ -166,6 +173,7 @@ Return ONLY the corrected JSON output with all required fields."""
                 metrics.retries += 1
 
             metrics.tokens += tokens
+            metrics.execute_tokens += tokens   # main-loop calls are pure task work
 
             # Apply noise injection
             if self.noise_injector:
@@ -175,6 +183,7 @@ Return ONLY the corrected JSON output with all required fields."""
                     required_fields=list(task_spec.get("output_fields", {}).keys())
                     if isinstance(task_spec.get("output_fields"), dict)
                     else task_spec.get("output_fields", []),
+                    sensitive_fields=task_spec.get("noise_sensitive_fields"),
                 )
                 if self.noise_injector.last_was_corrupted and self.verbose:
                     print(f"[MCP] Noise injected: {self.noise_injector.last_noise_type.value}")
@@ -182,16 +191,21 @@ Return ONLY the corrected JSON output with all required fields."""
 
             last_output = output
 
-            # Attempt automatic repair (rule-based)
-            repaired = self._attempt_repair(output, task_spec)
+            # Attempt automatic repair (rule-based) — disabled when use_rule_repair=False
+            # so that experiments can measure MCP without the SYNTAX_ERROR coupling
+            repaired = self._attempt_repair(output, task_spec) if self.use_rule_repair else output
             if repaired != output:
                 output = repaired
                 last_output = output
                 metrics.steps += 1  # repair = extra orchestration step
 
             # Validate
+            metrics.verify_count += 1
             if self._is_valid(output, task_spec):
                 metrics.success = True
+                # Store normalized JSON string so oracle always receives parseable output
+                parsed = self._extract_json(output)
+                metrics.final_output = json.dumps(parsed) if parsed else output
                 metrics.end_time = time.time()
                 if self.verbose:
                     print(f"[MCP] SUCCESS on attempt {attempt + 1}")
@@ -206,16 +220,24 @@ Return ONLY the corrected JSON output with all required fields."""
                 print("[MCP] Invoking helper agent for repair...")
             helper_output, helper_tokens = self._invoke_helper_agent(task_spec, last_output)
             metrics.tokens += helper_tokens
+            metrics.overhead_tokens += helper_tokens   # helper agent = protocol overhead
             metrics.helper_agent_invocations += 1
             metrics.steps += 2  # helper invocation = extra steps
 
+            metrics.verify_count += 1
             if self._is_valid(helper_output, task_spec):
                 metrics.success = True
+                helper_parsed = self._extract_json(helper_output)
+                metrics.final_output = json.dumps(helper_parsed) if helper_parsed else helper_output
                 if self.verbose:
                     print("[MCP] Helper agent SUCCESS")
             else:
                 if self.verbose:
                     print("[MCP] Helper agent also FAILED — ABORT")
+
+        # Save last attempted output for FN measurement (oracle on last try even when protocol failed)
+        if last_output is not None:
+            metrics.last_attempted_output = last_output
 
         metrics.end_time = time.time()
         if self.logger:
@@ -267,22 +289,19 @@ Return ONLY the corrected JSON output with all required fields."""
 
     def _attempt_repair(self, output: str, task_spec: dict) -> str:
         """
-        Simple rule-based repair — simulates MCP's application-layer error handling.
-        Tries to fix common issues: missing braces, extract JSON from prose.
+        Noise-specific structural repairs — simulates MCP application-layer error handling.
+
+        Only called when use_rule_repair=True.  Handles noise-injected corruption:
+          - SYNTAX_ERROR/missing_brace: append missing closing brace
+          - SYNTAX_ERROR/extra_comma: remove trailing comma before }
+
+        JSON extraction (markdown fences, prose wrapping) is NOT done here —
+        that is handled unconditionally by _is_valid() via _extract_json(), which
+        is symmetric with ACP's always-on _extract_json() logic.
         """
         stripped = output.strip()
 
-        # Try to extract JSON if buried in prose
-        match = re.search(r"\{.*\}", stripped, re.DOTALL)
-        if match:
-            candidate = match.group(0)
-            try:
-                json.loads(candidate)
-                return candidate
-            except json.JSONDecodeError:
-                pass
-
-        # Try to fix missing closing brace
+        # Try to fix missing closing brace (SYNTAX_ERROR/missing_brace noise)
         if stripped.startswith("{") and not stripped.endswith("}"):
             candidate = stripped + "}"
             try:
@@ -291,7 +310,7 @@ Return ONLY the corrected JSON output with all required fields."""
             except json.JSONDecodeError:
                 pass
 
-        # Try to fix trailing comma
+        # Try to fix trailing comma (SYNTAX_ERROR/extra_comma noise)
         candidate = re.sub(r",\s*}", "}", stripped)
         try:
             json.loads(candidate)
@@ -307,10 +326,14 @@ Return ONLY the corrected JSON output with all required fields."""
         """
         Simple validation: parse JSON and check required fields are present.
         (MCP has no contract-level success_criteria verification)
+
+        JSON extraction (markdown fences, prose wrapping) is always applied —
+        this is basic output normalization, symmetric with what ACP's _extract_json
+        does.  use_rule_repair controls only noise-specific structural repairs
+        (missing brace, trailing comma) applied in _attempt_repair().
         """
-        try:
-            data = json.loads(output.strip())
-        except (json.JSONDecodeError, AttributeError):
+        data = self._extract_json(output)
+        if data is None:
             return False
 
         output_fields = task_spec.get("output_fields", {})
@@ -320,6 +343,28 @@ Return ONLY the corrected JSON output with all required fields."""
             else output_fields
         )
         return all(field in data for field in required)
+
+    @staticmethod
+    def _extract_json(text: str) -> Optional[dict]:
+        """Extract the first JSON object from a response string."""
+        stripped = text.strip() if text else ""
+        try:
+            return json.loads(stripped)
+        except (json.JSONDecodeError, ValueError):
+            pass
+        match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", stripped, re.DOTALL)
+        if match:
+            try:
+                return json.loads(match.group(1))
+            except (json.JSONDecodeError, ValueError):
+                pass
+        match = re.search(r"\{.*\}", stripped, re.DOTALL)
+        if match:
+            try:
+                return json.loads(match.group(0))
+            except (json.JSONDecodeError, ValueError):
+                pass
+        return None
 
     # ── Helper Agent ─────────────────────────────────────────────────────────
 

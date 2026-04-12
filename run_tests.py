@@ -44,6 +44,7 @@ Benchmark output layout
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import subprocess
 import sys
@@ -56,6 +57,8 @@ from typing import Optional
 ROOT = Path(__file__).parent
 LOGS_DIR = ROOT / "logs"
 RUNS_DIR = LOGS_DIR / "runs"
+
+from scenarios import ALL_SCENARIOS  # noqa: E402 — needed for argparse choices
 INDEX_PATH = LOGS_DIR / "index.md"
 
 
@@ -204,28 +207,57 @@ def run_integration(args, extra_pytest_args: list[str]) -> int:
 @dataclass
 class TrialRecord:
     """Per-trial data including whether noise actually fired."""
-    trial:       int
-    success:     bool
-    corruptions: int    # noise._corruption_count for this trial
-    steps:       int
-    retries:     int
-    tokens:      int
-    seconds:     float
+    trial:                int
+    success:              bool            # protocol's own verdict (COMMITTED / validation passed)
+    oracle_success:       bool            # deterministic ground-truth oracle verdict
+    corruptions:          int             # noise._corruption_count for this trial
+    steps:                int
+    retries:              int
+    tokens:               int
+    execute_tokens:       int   = 0       # pure task-work tokens (execute + correct calls)
+    overhead_tokens:      int   = 0       # protocol overhead (negotiation + verify + helper agent)
+    verify_count:         int   = 0       # number of verify/validate calls this trial
+    seconds:              float = 0.0
+    oracle_on_last:       Optional[bool] = None  # oracle result on last attempted output (for FN)
 
     @property
     def noise_hit(self) -> bool:
         return self.corruptions > 0
 
+    @property
+    def confusion(self) -> str:
+        """
+        Confusion matrix category for this trial.
+
+        TP  — protocol committed AND oracle passed  (correct commit)
+        FP  — protocol committed AND oracle failed  (incorrect commit — bad for MCP under noise)
+        FN  — protocol aborted  AND oracle would have passed last output  (Strictness Tax)
+        TN  — protocol aborted  AND oracle would have failed last output  (correct abort)
+        """
+        if self.success and self.oracle_success:
+            return "TP"
+        if self.success and not self.oracle_success:
+            return "FP"
+        if not self.success and self.oracle_on_last:
+            return "FN"
+        return "TN"
+
     def to_dict(self) -> dict:
         return {
-            "trial":       self.trial,
-            "success":     self.success,
-            "noise_hit":   self.noise_hit,
-            "corruptions": self.corruptions,
-            "steps":       self.steps,
-            "retries":     self.retries,
-            "tokens":      self.tokens,
-            "seconds":     round(self.seconds, 2),
+            "trial":            self.trial,
+            "success":          self.oracle_success,   # oracle is the canonical metric
+            "protocol_success": self.success,          # keep protocol verdict for debugging
+            "confusion":        self.confusion,
+            "oracle_on_last":   int(self.oracle_on_last) if self.oracle_on_last is not None else "",
+            "noise_hit":        self.noise_hit,
+            "corruptions":      self.corruptions,
+            "steps":            self.steps,
+            "retries":          self.retries,
+            "tokens":           self.tokens,
+            "execute_tokens":   self.execute_tokens,
+            "overhead_tokens":  self.overhead_tokens,
+            "verify_count":     self.verify_count,
+            "seconds":          round(self.seconds, 2),
         }
 
 
@@ -260,6 +292,42 @@ class BenchmarkResult:
     def noise_hit_count(self) -> int:
         return sum(1 for t in self.trials if t.noise_hit)
 
+    # ── Confusion matrix ──────────────────────────────────────────────────────
+    @property
+    def tp(self) -> int:
+        return sum(1 for t in self.trials if t.confusion == "TP")
+
+    @property
+    def fp(self) -> int:
+        """Protocol committed a wrong answer — the critical MCP failure mode under noise."""
+        return sum(1 for t in self.trials if t.confusion == "FP")
+
+    @property
+    def fn(self) -> int:
+        """Protocol aborted a correct answer — the ACP Strictness Tax."""
+        return sum(1 for t in self.trials if t.confusion == "FN")
+
+    @property
+    def tn(self) -> int:
+        return sum(1 for t in self.trials if t.confusion == "TN")
+
+    @property
+    def precision(self) -> Optional[float]:
+        """TP / (TP + FP) — of committed outputs, fraction that were actually correct."""
+        denom = self.tp + self.fp
+        return self.tp / denom if denom > 0 else None
+
+    @property
+    def recall(self) -> Optional[float]:
+        """TP / (TP + FN) — of correct outputs, fraction that were committed."""
+        denom = self.tp + self.fn
+        return self.tp / denom if denom > 0 else None
+
+    @property
+    def fp_rate(self) -> float:
+        """FP / num_trials — fraction of sessions that committed a wrong answer."""
+        return self.fp / self.num_trials if self.num_trials > 0 else 0.0
+
     def to_dict(self) -> dict:
         return {
             "protocol":        self.protocol,
@@ -289,25 +357,8 @@ def _make_run_dir(label: Optional[str]) -> Path:
     return run_dir
 
 
-def _save_params(run_dir: Path, args, scenarios_arg: list[str]) -> None:
+def _save_params(run_dir: Path, params: dict) -> None:
     """Write params.json to the run directory."""
-    params = {
-        "run_id":                  run_dir.name,
-        "date":                    datetime.now().strftime("%Y-%m-%d"),
-        "time":                    datetime.now().strftime("%H:%M:%S"),
-        "label":                   getattr(args, "label", None),
-        "backend":                 getattr(args, "backend", "anthropic"),
-        "model":                   getattr(args, "model", None),
-        "base_url":                getattr(args, "base_url", None),
-        "trials":                  getattr(args, "trials", 3),
-        "noise_rate":              getattr(args, "noise", 0.2),
-        "noise_seed_base":         42,
-        "acp_max_retries":         3,
-        "acp_max_negotiation_rounds": 3,
-        "mcp_max_retries":         3,
-        "mcp_helper_agent":        True,
-        "scenarios":               scenarios_arg,
-    }
     with open(run_dir / "params.json", "w") as f:
         json.dump(params, f, indent=2)
 
@@ -316,6 +367,98 @@ def _save_results(run_dir: Path, results: list[BenchmarkResult]) -> None:
     """Write results.json to the run directory."""
     with open(run_dir / "results.json", "w") as f:
         json.dump([r.to_dict() for r in results], f, indent=2)
+
+
+def _save_csv(run_dir: Path, results: list[BenchmarkResult], params: dict) -> None:
+    """Write two CSV files: aggregated per-(scenario,protocol) and per-trial rows."""
+
+    # ── Aggregated CSV ────────────────────────────────────────────────────────
+    agg_path = run_dir / "results_agg.csv"
+    agg_fields = [
+        "run_id", "date", "label", "backend", "noise_rate", "protocol", "scenario",
+        "num_trials", "tcr", "tcr_noise_hit", "tcr_noise_clean",
+        "tp", "fp", "fn", "tn", "precision", "recall", "fp_rate",
+        "avg_steps", "avg_retries", "avg_errors", "avg_tokens",
+        "avg_execute_tokens", "avg_overhead_tokens", "avg_verify_count",
+        "avg_seconds", "noise_hit_count",
+    ]
+    with open(agg_path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=agg_fields)
+        w.writeheader()
+        for r in results:
+            trials = r.trials
+            n = max(len(trials), 1)
+            avg_exec   = sum(getattr(t, "execute_tokens",  0) for t in trials) / n
+            avg_ohd    = sum(getattr(t, "overhead_tokens", 0) for t in trials) / n
+            avg_verify = sum(getattr(t, "verify_count",    0) for t in trials) / n
+            w.writerow({
+                "run_id":              params["run_id"],
+                "date":                params["date"],
+                "label":               params.get("label") or "",
+                "backend":             params["backend"],
+                "noise_rate":          r.noise_rate,
+                "protocol":            r.protocol,
+                "scenario":            r.scenario,
+                "num_trials":          r.num_trials,
+                "tcr":                 round(r.tcr, 4),
+                "tcr_noise_hit":       round(r.tcr_noise_hit, 4) if r.tcr_noise_hit is not None else "",
+                "tcr_noise_clean":     round(r.tcr_noise_clean, 4) if r.tcr_noise_clean is not None else "",
+                "tp":                  r.tp,
+                "fp":                  r.fp,
+                "fn":                  r.fn,
+                "tn":                  r.tn,
+                "precision":           round(r.precision, 4) if r.precision is not None else "",
+                "recall":              round(r.recall, 4) if r.recall is not None else "",
+                "fp_rate":             round(r.fp_rate, 4),
+                "avg_steps":           round(r.avg_steps, 2),
+                "avg_retries":         round(r.avg_retries, 2),
+                "avg_errors":          round(r.avg_errors, 2),
+                "avg_tokens":          round(r.avg_tokens, 1),
+                "avg_execute_tokens":  round(avg_exec, 1),
+                "avg_overhead_tokens": round(avg_ohd, 1),
+                "avg_verify_count":    round(avg_verify, 2),
+                "avg_seconds":         round(r.avg_seconds, 2),
+                "noise_hit_count":     r.noise_hit_count,
+            })
+
+    # ── Per-trial CSV ─────────────────────────────────────────────────────────
+    trial_path = run_dir / "results_trials.csv"
+    trial_fields = [
+        "run_id", "date", "label", "backend", "noise_rate", "protocol", "scenario",
+        "trial", "oracle_success", "protocol_success", "confusion", "oracle_on_last",
+        "noise_hit", "corruptions",
+        "steps", "retries", "tokens", "execute_tokens", "overhead_tokens",
+        "verify_count", "seconds",
+    ]
+    with open(trial_path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=trial_fields)
+        w.writeheader()
+        for r in results:
+            for t in r.trials:
+                td = t.to_dict()
+                w.writerow({
+                    "run_id":           params["run_id"],
+                    "date":             params["date"],
+                    "label":            params.get("label") or "",
+                    "backend":          params["backend"],
+                    "noise_rate":       r.noise_rate,
+                    "protocol":         r.protocol,
+                    "scenario":         r.scenario,
+                    "trial":            td["trial"],
+                    "oracle_success":   int(td["success"]),
+                    "protocol_success": int(td["protocol_success"]),
+                    "confusion":        td["confusion"],
+                    "oracle_on_last":   td["oracle_on_last"],
+                    "noise_hit":        int(td["noise_hit"]),
+                    "corruptions":      td["corruptions"],
+                    "steps":            td["steps"],
+                    "retries":          td["retries"],
+                    "tokens":           td["tokens"],
+                    "execute_tokens":   td.get("execute_tokens", ""),
+                    "overhead_tokens":  td.get("overhead_tokens", ""),
+                    "verify_count":     td.get("verify_count", ""),
+                    "seconds":          td["seconds"],
+                })
 
 
 def _save_summary(run_dir: Path, results: list[BenchmarkResult], params: dict) -> None:
@@ -345,6 +488,8 @@ def _save_summary(run_dir: Path, results: list[BenchmarkResult], params: dict) -
     lines.append(f"| ACP max negotiation rounds | {params['acp_max_negotiation_rounds']} |")
     lines.append(f"| MCP max retries | {params['mcp_max_retries']} |")
     lines.append(f"| MCP helper agent | {params['mcp_helper_agent']} |")
+    lines.append(f"| MCP rule repair | {params.get('mcp_rule_repair', True)} |")
+    lines.append(f"| Noise model | {params.get('noise_model', 'per_call')} |")
     lines.append(f"| Scenarios | {', '.join(f'`{s}`' for s in params['scenarios'])} |")
     lines.append("")
 
@@ -394,6 +539,32 @@ def _save_summary(run_dir: Path, results: list[BenchmarkResult], params: dict) -
             lines.append(
                 f"| `{s}` | {proto} | {r.num_trials} | {n_hit} | {n_clean} "
                 f"| {tcr_h} | {tcr_c} |"
+            )
+    lines.append("")
+
+    # ── Confusion Matrix ─────────────────────────────────────────────────────
+    lines.append("## Confusion Matrix")
+    lines.append("")
+    lines.append(
+        "**TP** = committed + oracle passed  "
+        "**FP** = committed + oracle failed (wrong answer committed — critical MCP risk)  "
+        "**FN** = aborted + oracle would pass last output (Strictness Tax)  "
+        "**TN** = aborted + oracle also fails (correct abort)"
+    )
+    lines.append("")
+    lines.append("| Scenario | Protocol | TP | FP | FN | TN | Precision | Recall | FP Rate |")
+    lines.append("|---|---|---|---|---|---|---|---|---|")
+
+    for s in scenarios:
+        for proto, row_dict in [("ACP", acp_by_s), ("MCP", mcp_by_s)]:
+            if s not in row_dict:
+                continue
+            r = row_dict[s]
+            prec = f"{r.precision:.2f}" if r.precision is not None else "—"
+            rec  = f"{r.recall:.2f}"    if r.recall    is not None else "—"
+            lines.append(
+                f"| `{s}` | {proto} | {r.tp} | {r.fp} | {r.fn} | {r.tn} "
+                f"| {prec} | {rec} | {r.fp_rate:.2f} |"
             )
     lines.append("")
 
@@ -522,9 +693,12 @@ def run_benchmark(args) -> int:
     noise_rate       = getattr(args, "noise", 0.2)
     scenarios_arg    = getattr(args, "scenarios", ["product_order_json"])
     label            = getattr(args, "label", None)
-    acp_max_retries  = getattr(args, "acp_max_retries", 3)
-    acp_max_neg      = getattr(args, "acp_max_neg_rounds", 3)
-    mcp_max_retries  = getattr(args, "mcp_max_retries", 3)
+    acp_max_retries   = getattr(args, "acp_max_retries", 3)
+    acp_max_neg       = getattr(args, "acp_max_neg_rounds", 3)
+    mcp_max_retries   = getattr(args, "mcp_max_retries", 3)
+    mcp_rule_repair   = not getattr(args, "mcp_no_rule_repair", False)
+    noise_per_session    = getattr(args, "noise_per_session", False)
+    semantic_noise_only  = getattr(args, "semantic_noise_only", False)
 
     _header(f"BENCHMARK  (backend={backend_name}, trials={num_trials}, noise={noise_rate})")
 
@@ -540,6 +714,7 @@ def run_benchmark(args) -> int:
     from acp.agents.responding import RespondingAgent
     from acp.ccs import CentralContractStore
     from acp.noise.injector import NoiseInjector
+    from acp.primitives import NoiseType
     from acp.session import ACPSession, SessionConfig
     from baseline.mcp_session import MCPSession
     from scenarios import ALL_SCENARIOS as _all_scenarios_unused  # noqa: F401
@@ -567,13 +742,17 @@ def run_benchmark(args) -> int:
         "trials":                     num_trials,
         "noise_rate":                 noise_rate,
         "noise_seed_base":            42,
+        "noise_seed_formula":         "42 + trial_index + abs(hash(scenario_name)) % 10000",
         "acp_max_retries":            acp_max_retries,
         "acp_max_negotiation_rounds": acp_max_neg,
         "mcp_max_retries":            mcp_max_retries,
         "mcp_helper_agent":           True,
+        "mcp_rule_repair":            mcp_rule_repair,
+        "noise_model":                "per_session" if noise_per_session else "per_call",
+        "noise_types":                "semantic_only" if semantic_noise_only else "all",
         "scenarios":                  scenarios_arg,
     }
-    _save_params(run_dir, args, scenarios_arg)
+    _save_params(run_dir, params)
 
     total_calls = len(selected_scenarios) * num_trials * 2
     _info(f"Run directory: logs/runs/{run_dir.name}")
@@ -588,6 +767,8 @@ def run_benchmark(args) -> int:
         # ── ACP trials ────────────────────────────────────────────────────────
         _section(f"ACP  |  {sname}")
 
+        oracle_fn = scenario.get("ground_truth_evaluator")  # callable or None
+
         acp_steps, acp_retries, acp_errors, acp_tokens, acp_times = [], [], [], [], []
         acp_successes = 0
         acp_failures: list[str] = []
@@ -598,7 +779,12 @@ def run_benchmark(args) -> int:
             try:
                 ccs = CentralContractStore()
                 sid = ccs.create_session(sname)
-                noise = NoiseInjector(noise_rate=noise_rate, seed=42 + t)
+                noise = NoiseInjector(
+                    noise_rate=noise_rate,
+                    noise_types=[NoiseType.SEMANTIC_CORRUPTION] if semantic_noise_only else None,
+                    seed=42 + t + abs(hash(sname)) % 10000,
+                    per_session=noise_per_session,
+                )
                 session = ACPSession(
                     session_id=sid,
                     ccs=ccs,
@@ -607,6 +793,7 @@ def run_benchmark(args) -> int:
                         max_negotiation_rounds=acp_max_neg,
                     ),
                     noise_injector=noise,
+                    session_verifier=scenario.get("session_verifier"),
                     verbose=False,
                 )
                 req  = RequestingAgent(backend=backend)
@@ -616,8 +803,24 @@ def run_benchmark(args) -> int:
                 m  = session.run(req, resp, scenario)
                 elapsed = time.time() - t0
 
+                # Deterministic oracle — same ground truth for ACP and MCP
+                if oracle_fn and m.final_output is not None:
+                    oracle_pass = oracle_fn(m.final_output)
+                else:
+                    oracle_pass = m.success   # fallback: trust protocol verdict
+
+                # oracle_on_last: did last attempted output pass oracle?
+                # Used to detect FN (Strictness Tax) — ACP aborted a correct answer
+                if m.success:
+                    oracle_on_last = oracle_pass
+                elif oracle_fn and m.last_attempted_output is not None:
+                    oracle_on_last = oracle_fn(m.last_attempted_output)
+                else:
+                    oracle_on_last = None
+
                 corruptions = noise._corruption_count
                 noise_tag = f" [noise×{corruptions}]" if corruptions else " [no noise]"
+                oracle_tag = "" if oracle_fn is None else (" ✓oracle" if oracle_pass else " ✗oracle")
 
                 acp_steps.append(m.steps)
                 acp_retries.append(m.retries)
@@ -627,20 +830,34 @@ def run_benchmark(args) -> int:
                 acp_trials.append(TrialRecord(
                     trial=t + 1,
                     success=m.success,
+                    oracle_success=oracle_pass,
+                    oracle_on_last=oracle_on_last,
                     corruptions=corruptions,
                     steps=m.steps,
                     retries=m.retries,
                     tokens=m.tokens,
+                    execute_tokens=m.execute_tokens,
+                    overhead_tokens=m.overhead_tokens,
+                    verify_count=m.verify_count,
                     seconds=elapsed,
                 ))
-                if m.success:
+                if oracle_pass:
                     acp_successes += 1
                     _info(f"    COMMITTED  steps={m.steps} retries={m.retries} "
-                          f"tokens={m.tokens} {elapsed:.1f}s{noise_tag}")
+                          f"tokens={m.tokens} {elapsed:.1f}s{noise_tag}{oracle_tag}")
                 else:
-                    acp_failures.append(f"trial {t+1}: ABORTED{noise_tag}")
-                    _info(f"    ABORTED    steps={m.steps} retries={m.retries} "
-                          f"tokens={m.tokens} {elapsed:.1f}s{noise_tag}")
+                    if m.exception_detail:
+                        fail_reason = "EXCEPTION"
+                        detail = f" — {m.exception_detail[:80]}"
+                    elif not m.success:
+                        fail_reason = "ABORTED"
+                        detail = ""
+                    else:
+                        fail_reason = "ORACLE_FAIL"
+                        detail = ""
+                    acp_failures.append(f"trial {t+1}: {fail_reason}{noise_tag}{detail}")
+                    _info(f"    {fail_reason:<10} steps={m.steps} retries={m.retries} "
+                          f"tokens={m.tokens} {elapsed:.1f}s{noise_tag}{oracle_tag}{detail}")
             except Exception as exc:
                 acp_failures.append(f"trial {t+1}: exception — {exc}")
                 _fail(f"    Exception in trial {t+1}: {exc}")
@@ -672,10 +889,16 @@ def run_benchmark(args) -> int:
         for t in range(num_trials):
             _info(f"  Trial {t+1}/{num_trials} ...")
             try:
-                noise = NoiseInjector(noise_rate=noise_rate, seed=42 + t)
+                noise = NoiseInjector(
+                    noise_rate=noise_rate,
+                    noise_types=[NoiseType.SEMANTIC_CORRUPTION] if semantic_noise_only else None,
+                    seed=42 + t + abs(hash(sname)) % 10000,
+                    per_session=noise_per_session,
+                )
                 mcp = MCPSession(
                     max_retries=mcp_max_retries,
                     use_helper_agent=True,
+                    use_rule_repair=mcp_rule_repair,
                     noise_injector=noise,
                     backend=backend,
                     verbose=False,
@@ -684,8 +907,24 @@ def run_benchmark(args) -> int:
                 r  = mcp.run(scenario)
                 elapsed = time.time() - t0
 
+                # Deterministic oracle — same ground truth as ACP
+                if oracle_fn and r.final_output is not None:
+                    oracle_pass = oracle_fn(r.final_output)
+                else:
+                    oracle_pass = r.success   # fallback: trust protocol verdict
+
+                # oracle_on_last: did last attempted output pass oracle?
+                # Used to detect FP (MCP committed a wrong answer) or FN (correct abort)
+                if r.success:
+                    oracle_on_last = oracle_pass
+                elif oracle_fn and r.last_attempted_output is not None:
+                    oracle_on_last = oracle_fn(r.last_attempted_output)
+                else:
+                    oracle_on_last = None
+
                 corruptions = noise._corruption_count
                 noise_tag = f" [noise×{corruptions}]" if corruptions else " [no noise]"
+                oracle_tag = "" if oracle_fn is None else (" ✓oracle" if oracle_pass else " ✗oracle")
 
                 mcp_steps.append(r.steps)
                 mcp_retries.append(r.retries)
@@ -694,20 +933,26 @@ def run_benchmark(args) -> int:
                 mcp_trials.append(TrialRecord(
                     trial=t + 1,
                     success=r.success,
+                    oracle_success=oracle_pass,
+                    oracle_on_last=oracle_on_last,
                     corruptions=corruptions,
                     steps=r.steps,
                     retries=r.retries,
                     tokens=r.tokens,
+                    execute_tokens=r.execute_tokens,
+                    overhead_tokens=r.overhead_tokens,
+                    verify_count=r.verify_count,
                     seconds=elapsed,
                 ))
-                if r.success:
+                if oracle_pass:
                     mcp_successes += 1
                     _info(f"    SUCCESS  steps={r.steps} retries={r.retries} "
-                          f"tokens={r.tokens} {elapsed:.1f}s{noise_tag}")
+                          f"tokens={r.tokens} {elapsed:.1f}s{noise_tag}{oracle_tag}")
                 else:
-                    mcp_failures.append(f"trial {t+1}: FAILED{noise_tag}")
-                    _info(f"    FAILED   steps={r.steps} retries={r.retries} "
-                          f"tokens={r.tokens} {elapsed:.1f}s{noise_tag}")
+                    fail_reason = "FAILED" if not r.success else "ORACLE_FAIL"
+                    mcp_failures.append(f"trial {t+1}: {fail_reason}{noise_tag}")
+                    _info(f"    {fail_reason:<10} steps={r.steps} retries={r.retries} "
+                          f"tokens={r.tokens} {elapsed:.1f}s{noise_tag}{oracle_tag}")
             except Exception as exc:
                 mcp_failures.append(f"trial {t+1}: exception — {exc}")
                 _fail(f"    Exception in trial {t+1}: {exc}")
@@ -771,17 +1016,26 @@ def run_benchmark(args) -> int:
 
     # ── Save run artifacts ────────────────────────────────────────────────────
     _save_results(run_dir, results)
+    _save_csv(run_dir, results, params)
     _save_summary(run_dir, results, params)
     _update_index(run_dir, results, params)
 
     _info(f"\nRun saved to: logs/runs/{run_dir.name}/")
-    _info(f"  params.json  — parameters used")
-    _info(f"  results.json — raw aggregated data")
-    _info(f"  summary.md   — formatted table")
+    _info(f"  params.json       — parameters used")
+    _info(f"  results.json      — aggregated data (JSON)")
+    _info(f"  results_agg.csv   — aggregated data (CSV)")
+    _info(f"  results_trials.csv — per-trial rows (CSV)")
+    _info(f"  summary.md        — formatted table")
     _info(f"Index updated: logs/index.md")
 
-    any_failures = any(r.failures for r in results)
-    return 1 if any_failures else 0
+    # Only return non-zero for infrastructure errors (exceptions), not for
+    # protocol-level failures like MCP exhausting retries — that's expected.
+    exception_failures = any(
+        any("exception" in f.lower() for f in r.failures)
+        for r in results
+        if r.failures
+    )
+    return 1 if exception_failures else 0
 
 
 # ── CLI ───────────────────────────────────────────────────────────────────────
@@ -823,13 +1077,7 @@ def main() -> None:
     p_bench.add_argument("--noise",  type=float, default=0.2,
                          help="Noise injection rate [0.0-1.0]")
     p_bench.add_argument("--scenarios", nargs="+",
-                         choices=[
-                             "product_order_json", "user_profile_fetch", "data_transform",
-                             "code_generation", "sql_generation", "api_composition", "form_filling",
-                             "spider_concert_hall", "spider_student_advisor",
-                             "humaneval_has_close_elements", "humaneval_sort_third",
-                             "toolbench_weather_pipeline",
-                         ],
+                         choices=list(ALL_SCENARIOS.keys()),
                          default=["product_order_json"],
                          help="Scenarios to benchmark (default: product_order_json)")
     p_bench.add_argument("--label", default=None,
@@ -841,6 +1089,23 @@ def main() -> None:
                          help="ACP SessionConfig max_negotiation_rounds (default: 3)")
     p_bench.add_argument("--mcp-max-retries", dest="mcp_max_retries", type=int, default=3,
                          help="MCP max_retries (default: 3)")
+    p_bench.add_argument("--mcp-no-rule-repair", dest="mcp_no_rule_repair",
+                         action="store_true", default=False,
+                         help="Disable MCP rule-based repair to eliminate SYNTAX_ERROR coupling "
+                              "(use for a stricter, fairer comparison)")
+    p_bench.add_argument("--noise-per-session", dest="noise_per_session",
+                         action="store_true", default=False,
+                         help="Cap noise at one corruption per session instance. "
+                              "Use this for the primary ACP vs MCP comparison: both protocols "
+                              "face exactly one noise event per session regardless of step count. "
+                              "Default (per-call) is a stress test where longer sessions "
+                              "face more cumulative noise.")
+    p_bench.add_argument("--semantic-noise-only", dest="semantic_noise_only",
+                         action="store_true", default=False,
+                         help="Restrict noise to SEMANTIC_CORRUPTION only — injects "
+                              "structurally valid but semantically wrong content. "
+                              "MCP _is_valid() passes (FP). ACP oracle catches and corrects. "
+                              "Use this for the primary FP-rate figure.")
 
     # all
     p_all = sub.add_parser("all", help="unit + integration + benchmark")
@@ -848,13 +1113,7 @@ def main() -> None:
     p_all.add_argument("--trials", type=int, default=3)
     p_all.add_argument("--noise",  type=float, default=0.2)
     p_all.add_argument("--scenarios", nargs="+",
-                       choices=[
-                           "product_order_json", "user_profile_fetch", "data_transform",
-                           "code_generation", "sql_generation", "api_composition", "form_filling",
-                           "spider_concert_hall", "spider_student_advisor",
-                           "humaneval_has_close_elements", "humaneval_sort_third",
-                           "toolbench_weather_pipeline",
-                       ],
+                       choices=list(ALL_SCENARIOS.keys()),
                        default=["product_order_json"])
     p_all.add_argument("--label", default=None)
     p_all.add_argument("--pytest-args", dest="pytest_args", default="")

@@ -72,9 +72,17 @@ Always respond with the exact JSON structure requested."""
         super().__init__(name=name, backend=backend, **kwargs)
         self.role = AgentRole.RESPONDING
         self._last_attempt: Optional[str] = None
+        # Genuine session memory: conversation history accumulated within one ACP
+        # session.  execute() seeds it; each correct() appends error feedback and
+        # the model's prior response.  The model on attempt N sees everything that
+        # failed in attempts 1..N-1 — this is the real "persistent context" of ACP.
+        # MCP has no equivalent: each retry is a fresh stateless API call.
+        self._session_history: list[dict] = []
 
     def reset(self) -> None:
+        super().reset()
         self._last_attempt = None
+        self._session_history = []
 
     # ── Contract Interpretation (two-phase ack) ──────────────────────────────
 
@@ -119,15 +127,15 @@ Respond with ONLY this JSON:
         """
         Execute the task according to the agreed contract.
 
-        Returns an ExecutionResult with the raw output and token metadata.
-        The protocol layer applies noise injection AFTER this call (before
-        verification), simulating hallucinations and tool-call errors.
+        Seeds the session conversation history with the contract + task prompt.
+        Subsequent correct() calls append to this history so the model accumulates
+        knowledge across correction attempts within the same session.
         """
         context_block = ""
         if context:
             context_block = f"\nContext from previous steps:\n{json.dumps(context, indent=2)}\n"
 
-        prompt = f"""Execute the following ACP contract task.
+        task_prompt = f"""Execute the following ACP contract task.
 
 {contract.to_prompt_block()}
 {context_block}
@@ -139,11 +147,16 @@ Produce the output that satisfies the contract.  Your output MUST:
 
 Respond with ONLY the JSON output object (no explanation, no markdown, just the JSON)."""
 
+        # Seed the session history — this is the first turn of the ACP conversation
+        self._session_history = [{"role": "user", "content": task_prompt}]
+
         text, tokens = self._call(
             self.SYSTEM_PROMPT,
-            [{"role": "user", "content": prompt}],
+            self._session_history,
             label="execute",
         )
+        # Append model response to history so correct() sees the full prior context
+        self._session_history.append({"role": "assistant", "content": text})
         self._last_attempt = text
 
         parsed = self._try_parse_json(text)
@@ -162,38 +175,42 @@ Respond with ONLY the JSON output object (no explanation, no markdown, just the 
         previous_output: str,
     ) -> ExecutionResult:
         """
-        Self-correct the previous output in response to an ErrorObject.
+        Self-correct using accumulated session history.
 
-        This is the core recovery mechanism of ACP.  The session context is
-        preserved — the agent receives the error feedback and corrects ONLY
-        the identified issue without restarting from scratch.
+        This is the core differentiator from MCP: the model sees the FULL
+        conversation — every prior attempt and every error it received — so it
+        can reason about what it already tried and why it failed.
 
-        From the paper: "The agent can immediately retry or refine its output,
-        guided by the same contract schema, without invoking external orchestration,
-        spinning up additional agents, or restarting the workflow."
+        MCP equivalent: a fresh API call with "previous failed output: ..." and
+        no memory of earlier attempts.
+
+        The session_history at this point contains:
+          [user: task], [assistant: attempt1], [user: error1],
+          [assistant: attempt2], [user: error2], ...
         """
-        prompt = f"""Your previous output failed ACP contract validation.
-
-{contract.to_prompt_block()}
-
-Your Previous Output:
+        # Append the error feedback as the next user turn.
+        # Explicitly include the actual output the verifier evaluated — this may
+        # differ from what is in session history if noise corrupted it in transit.
+        correction_prompt = f"""The output that reached the verifier (may differ from what you produced
+if transmission corruption occurred):
 {previous_output}
 
 {error.to_prompt_block()}
 
-Instructions:
-- Fix EXACTLY the issue identified in the ERROR_OBJECT
-- Follow the correction_hint precisely
-- Preserve all parts of your previous output that were correct
-- Ensure the corrected output is valid JSON with ALL required fields
+Fix EXACTLY the issue described above.
+- Follow correction_hint precisely
+- Produce the complete corrected output (not just the changed field)
+- Respond with ONLY the corrected JSON (no explanation, no markdown)"""
 
-Respond with ONLY the corrected JSON output (no explanation, no markdown, just the JSON)."""
+        self._session_history.append({"role": "user", "content": correction_prompt})
 
         text, tokens = self._call(
             self.SYSTEM_PROMPT,
-            [{"role": "user", "content": prompt}],
+            self._session_history,
             label="correct",
         )
+        # Append correction response to history for the next round if needed
+        self._session_history.append({"role": "assistant", "content": text})
         self._last_attempt = text
 
         parsed = self._try_parse_json(text)

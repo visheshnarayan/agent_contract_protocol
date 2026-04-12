@@ -5,6 +5,596 @@ Each entry links to a snapshot of the changed files in `devlog/snapshots/`.
 
 ---
 
+## Entry 007 — 2026-04-11  Evaluation correctness overhaul + metric expansion
+
+### Motivation
+
+Entries 004 and 005 produced data where MCP TCR=1.00 at all noise rates while
+ACP TCR collapsed under noise.  Before running larger sweeps, we identified
+several compounding errors that made the comparison scientifically invalid:
+
+1. **Evaluation asymmetry** — ACP's TCR was gated by its LLM verifier; MCP's TCR
+   was gated by a permissive structural check (field presence only).  These are
+   not comparable.
+2. **Token undercounting in ACP** — negotiation, verification, and revision tokens
+   were not counted.  A boolean `(interpretation.can_execute)` was being added
+   as a token proxy, contributing 0 or 1.
+3. **MCP rule-repair coupling** — `_attempt_repair()` fixes trailing commas and
+   missing braces, the exact two patterns that SYNTAX_ERROR noise injects.
+   ~2/3 of SYNTAX_ERROR corruptions were silently healed by MCP with zero LLM cost.
+4. **`_save_params` using hardcoded defaults** — `params.json` always showed
+   `max_retries=3` regardless of actual CLI arguments.
+5. **Exceptions silently recorded as ABORTED** — when `propose_contract` threw
+   (e.g. LM Studio JSON serialization error), the session recorded steps=1,
+   tokens=0, ABORTED with no explanatory detail.
+6. **Agent `reset()` not resetting `_total_tokens`** — if agents were reused
+   across sessions (integration tests), tokens would bleed across sessions.
+
+### Changes Made
+
+#### `acp/primitives.py`
+- Added `execute_tokens: int = 0` — tokens from `execute()` + `correct()` only
+  (pure agentic task work).
+- Added `overhead_tokens: int = 0` — tokens from negotiation + verification +
+  revisions (protocol overhead).
+- Added `verify_count: int = 0` — number of `verify_result()` calls per session.
+- (Previously added, confirmed present) `exception_detail: Optional[str]` —
+  exception message surfaced from session exception handler.
+
+#### `acp/agents/base.py`
+- Added `_tokens_by_label: dict[str, int] = {}` — per-call-type token accumulator.
+  Each `_call(label=...)` invocation increments `_tokens_by_label[label]`.
+- `reset()` now clears both `_total_tokens` and `_tokens_by_label`.
+
+#### `acp/agents/requesting.py`
+- `reset()` now calls `super().reset()` so `_total_tokens` is cleared on session
+  start.
+- `propose_contract()` — strips non-serializable entries from `task_spec` before
+  calling `json.dumps()`.  Fixes "Object of type function is not JSON serializable"
+  crash caused by `ground_truth_evaluator` callable in scenario dicts.
+
+#### `acp/agents/responding.py`
+- `reset()` now calls `super().reset()` (same fix as requesting agent).
+
+#### `acp/session.py`
+- `run()` stores `self._requesting_agent` and `self._responding_agent` refs so
+  `_finalize()` can read their accumulated token totals.
+- Exception handler sets `self._metrics.exception_detail = str(exc)`.
+- Removed boolean token proxy: `self._metrics.tokens += interpretation.can_execute`
+  deleted.
+- `_run_execution_loop()` increments `self._metrics.verify_count += 1` after each
+  `verify_result()` call.
+- `_finalize()` now:
+  - Sums `_total_tokens` from both agents for the `tokens` field.
+  - Extracts `execute` + `correct` labels from `_responding_agent._tokens_by_label`
+    for `execute_tokens`.
+  - Computes `overhead_tokens = tokens - execute_tokens`.
+
+#### `baseline/mcp_session.py`
+- Added `use_rule_repair: bool = True` parameter to `MCPSession.__init__()`.
+  When `False`, `_attempt_repair()` is skipped entirely.  This eliminates the
+  SYNTAX_ERROR coupling where rule-based repair silently fixed 2/3 of injected
+  syntax corruptions.
+- Added `execute_tokens`, `overhead_tokens`, `verify_count` fields to `MCPMetrics`.
+  - `execute_tokens` accumulates tokens from the main retry loop.
+  - `overhead_tokens` accumulates tokens from helper agent invocations.
+  - `verify_count` increments at each `_is_valid()` call.
+
+#### `run_tests.py`
+- Added `--mcp-no-rule-repair` CLI flag (`dest="mcp_no_rule_repair"`).  Passed
+  to `MCPSession(use_rule_repair=...)`.
+- `_save_params()` refactored to take the already-built `params` dict directly
+  (fixes hardcoded-defaults bug).
+- `mcp_rule_repair` added to `params` dict and `summary.md` parameter table.
+- `TrialRecord` extended with `execute_tokens`, `overhead_tokens`, `verify_count`.
+- `_save_csv()` added — writes two CSV files per run:
+  - `results_agg.csv` — one row per (scenario, protocol) with all aggregate metrics
+  - `results_trials.csv` — one row per trial with all per-trial metrics
+- Failure accounting updated: distinguishes `EXCEPTION` / `ABORTED` / `ORACLE_FAIL`
+  and includes `m.exception_detail[:80]` in the failure line.
+
+#### `docs/EXPERIMENT_METHODOLOGY.md` (new)
+- Captures design decisions and known limitations:
+  - Oracle vs protocol-internal evaluation (Section 1)
+  - The Strictness Tax and why ε=0 ACP loss is expected (Section 2)
+  - Noise sampling asymmetry — per-trial seed, per-call RNG divergence (Section 3)
+  - MCP rule-repair / SYNTAX_ERROR coupling analysis (Section 4)
+  - Token metric definitions: `tokens`, `execute_tokens`, `overhead_tokens`,
+    `verify_count` (Section 5)
+  - Noise rate interpretation: per-call vs per-session probability (Section 6)
+
+### Recommended sweep configuration (post-fix)
+
+Two conditions for the paper's primary comparison:
+
+```bash
+# Primary — fair comparison: MCP without rule repair
+python3 run_tests.py benchmark --backend anthropic --trials 5 \
+  --noise 0.0 0.1 0.2 0.3 0.5 --acp-max-retries 3 --mcp-max-retries 3 \
+  --mcp-no-rule-repair --label v2-primary \
+  --scenarios product_order_json user_profile_fetch data_transform \
+              invoice_generator ci_build_status metric_datapoint \
+              expense_claim currency_conversion pagination_result
+
+# Sensitivity — MCP with rule repair (MCP best-case)
+python3 run_tests.py benchmark --backend anthropic --trials 5 \
+  --noise 0.2 0.3 0.5 --acp-max-retries 3 --mcp-max-retries 3 \
+  --label v2-mcp-best-case \
+  --scenarios product_order_json expense_claim currency_conversion
+```
+
+### Smoke test results (v2 — before verifier fix)
+
+LM Studio backend, 2 trials, ε=0.20:
+
+| Scenario | ACP TCR | MCP TCR | ACP retries | ACP err_obj |
+|---|---|---|---|---|
+| product_order_json | 0.50 | 0.00 | 0.0 | 0.0 |
+| expense_claim | 0.00 | 1.00 | 0.0 | 0.0 |
+
+ACP `retries=0` in all trials — the verifier was rubber-stamping "PASS" on wrong outputs
+(small LM Studio model defaults to `passed:true` without checking math/schema).
+ACP `expense_claim` Trial 1 had **no noise** yet ORACLE_FAIL — model produced wrong totals
+and verifier accepted them. Identified as verifier false-positive problem.
+
+#### Fix: hybrid two-stage verifier (`acp/agents/requesting.py`)
+
+`verify_result()` now runs deterministic structural checks before the LLM semantic call:
+
+- **Stage 1 (deterministic)**: JSON parse → required fields → basic type check.
+  Any failure returns an ErrorObject immediately, no LLM call.
+- **Stage 2 (LLM)**: Only reached if structure passes. Checks `success_criteria`
+  semantics (computed values, business logic).
+
+This ensures the retry mechanism engages on structural failures regardless of
+LLM model quality, which was the root cause of `retries=0` with small models.
+
+### Smoke test results (v3 — after verifier fix)
+
+LM Studio backend, 2 trials, ε=0.20:
+
+| Scenario | ACP TCR | MCP TCR | ACP retries | ACP err_obj |
+|---|---|---|---|---|
+| product_order_json | 0.50 | 0.00 | 2.5 | 2.5 |
+| expense_claim | 0.50 | 0.00 | 2.5 | 2.5 |
+
+ACP retries and error_objects now non-zero — the protocol machinery is running correctly.
+ACP outperforms MCP on both scenarios at ε=0.20. MCP TCR=0.00 is likely a model quality
+floor (LM Studio too small to recover from corrupted JSON in a stateless retry).
+
+### Anthropic API baseline results (before contract grounding fix)
+
+ε=0.0, 3 trials, Claude Haiku:
+
+| Scenario | ACP TCR | ACP retries | ACP err_obj | MCP TCR |
+|---|---|---|---|---|
+| product_order_json | 0.33 | 3.3 | 3.3 | 1.00 |
+| expense_claim | 0.00 | 4.0 | 4.0 | 1.00 |
+
+ACP aborts every trial even with no noise — retries exhausted every time.
+Root cause: `propose_contract()` was asking the LLM to invent its own output schema
+and success_criteria. The LLM added format constraints (`CLAIM-YYYYMMDD-NNN` for IDs,
+specific enum values for categories) that diverge from what the oracle checks.
+The verifier then enforces the contract's invented requirements, causing permanent
+retry loops with no path to COMMIT.
+
+#### Fix: task-spec-grounded contracts (`acp/agents/requesting.py`)
+
+`propose_contract()` now:
+- Uses `task_spec["output_fields"]` directly as `output_schema` (no LLM generation)
+- Derives `success_criteria` from `task_spec["goal"]` + `task_spec["constraints"]` (no LLM)
+- Only uses LLM for a one-sentence `task_description` (cosmetic only)
+
+Stage 2 semantic verifier updated to:
+- Check ONLY constraints explicitly listed in the contract
+- Not invent format requirements not stated in the contract
+- Fail only on clear violations (wrong computed totals, invalid enum values)
+
+This aligns the contract schema with the oracle's field expectations and eliminates
+false-negative verification loops at ε=0.
+
+### Validation results (Entry 007 — complete)
+
+After all fixes, Anthropic API (Claude Haiku/Sonnet default), 2026-04-11:
+
+#### Baseline (ε=0.0, 3 trials, rule_repair=True):
+```
+product_order_json  ACP=1.00  MCP=1.00  Δ=+0.00
+expense_claim       ACP=1.00  MCP=1.00  Δ=+0.00
+```
+- Both protocols succeed every trial at ε=0. MCP is extremely efficient (2 steps,
+  342–560 tokens) vs ACP (13 steps, 6–7k tokens due to negotiation overhead).
+
+#### Noise validation (ε=0.2, 5 trials, rule_repair=False):
+```
+product_order_json  ACP=0.80  MCP=0.00  Δ=+0.80
+expense_claim       ACP=0.40  MCP=0.00  Δ=+0.40
+```
+- MCP 0/5 on EVERY trial, always exhausting max_retries=3 + helper agent
+- ACP recovers via structured error feedback in 3–4 retries/session
+
+---
+
+## Entry 008 — 2026-04-11  MCP JSON normalization fairness fix
+
+### Motivation
+
+After the ε=0.2 noise validation, MCP showed TCR=0.00 on both scenarios.
+Investigation revealed that MCP Trial 5 (`product_order_json`) and Trial 5
+(`expense_claim`) **failed with no noise** (ε=0.2 but noise did not fire).
+This is anomalous — at ε=0.0 with rule repair ON, both scenarios were 100%.
+
+Root cause: `--mcp-no-rule-repair` disabled `_attempt_repair()` entirely,
+including the JSON extraction step (handling markdown code fences like
+` ```json ... ``` `). Anthropic's Claude sometimes wraps JSON in markdown
+fences. Without extraction, `json.loads(output.strip())` fails on fenced output,
+causing `_is_valid()` to return False and forcing retries even without noise.
+
+This is an **asymmetry**: ACP's `_extract_json()` always handles markdown fences
+(unconditional). MCP's fenced-JSON handling was accidentally disabled by `--mcp-no-rule-repair`.
+
+The `use_rule_repair` flag was intended to control noise-specific structural repairs
+(missing brace, trailing comma) — NOT basic JSON normalization. The fix separates
+these two concerns.
+
+### Changes Made
+
+#### `baseline/mcp_session.py`
+- `_is_valid()` now calls `_extract_json()` unconditionally before attempting
+  `json.loads()`. This makes MCP's JSON parsing symmetric with ACP's `_extract_json`.
+- Added `_extract_json()` static method (same regex logic as ACP's) to
+  `MCPSession` — handles: direct JSON parse, markdown code fences, first `{...}` block.
+- `_attempt_repair()` now handles ONLY noise-specific structural repairs:
+  - missing brace (SYNTAX_ERROR/missing_brace noise) → append `}`
+  - trailing comma (SYNTAX_ERROR/extra_comma noise) → remove `,}`
+  - Removed the "extract JSON from prose" step — now handled by `_is_valid`.
+- `final_output` now stores `json.dumps(parsed)` (normalized JSON string) instead
+  of raw model output, so oracle always receives parseable input.
+
+#### `docs/EXPERIMENT_METHODOLOGY.md`
+- Section 4 extended with the JSON normalization asymmetry analysis and v2 fix.
+
+### Impact assessment
+
+With this fix, `--mcp-no-rule-repair` correctly means:
+- MCP can parse markdown-fenced JSON (same as ACP — always on)
+- MCP cannot fix missing braces or trailing commas caused by noise injection
+
+Expected outcome: MCP TCR should be non-zero at ε=0.2 (no longer failing due to
+fenced JSON). The noise-induced failures should still show ACP > MCP because ACP's
+structured ErrorObjects guide recovery while MCP's stateless retry cannot.
+
+### Next step
+
+Re-run noise validation with the fix to confirm:
+1. MCP TCR > 0 at ε=0.2 (JSON normalization fix working)
+2. ACP TCR > MCP TCR at ε=0.2 (genuine protocol advantage)
+3. Both protocols TCR = 1.0 at ε=0.0 (baseline still holds)
+
+```bash
+uv run python3 run_tests.py benchmark --backend anthropic --trials 5 \
+  --noise 0.2 --mcp-no-rule-repair --label validate-noise-v2 \
+  --scenarios product_order_json expense_claim
+```
+
+---
+
+## Entry 009 — 2026-04-11  success_criteria goal-contract misalignment fix
+
+### Motivation
+
+After Entry 008's JSON normalization fix, a separate ACP failure mode was observed:
+ACP `expense_claim` TCR=0.00 at ε=0.0 (no noise), exhausting `max_retries=4` every
+trial.  MCP `expense_claim` TCR=1.00.  Root cause: the Stage 2 LLM verifier was
+enforcing constraints not present in the oracle.
+
+`propose_contract()` built `success_criteria` as:
+```
+f"{goal}. Hard requirements: {'; '.join(constraints)}."
+```
+
+For `expense_claim`, the `goal` text includes input-spec values:
+```
+"Generate an expense claim with 3 line items (meal: $45.00, transport: $28.50,
+accommodation: $189.00)."
+```
+
+The Stage 2 verifier, seeing these values in `success_criteria`, checked that the
+output items had EXACTLY $45.00, $28.50, $189.00.  The oracle does NOT check these
+exact amounts — it only checks that `total_amount = sum(item amounts)`.
+
+This produces **false-negative verifier rejections at ε=0** — the Strictness Tax
+caused by goal-verifier misalignment, not semantic verification.
+
+### Root cause analysis
+
+The goal text serves two distinct purposes:
+1. **Input spec** (for executor): what values to use (specific amounts, specific statuses)
+2. **Output verification** (for verifier): what properties make the output correct (math, status validity)
+
+These are semantically different.  Embedding goal text in `success_criteria` conflates
+them.  The verifier sees "meal: $45.00" and correctly enforces it — but the oracle
+doesn't require those exact amounts, so there's no path to convergence.
+
+### Fix: success_criteria = constraints only
+
+In `acp/agents/requesting.py`:
+```python
+# Before (broken):
+success_criteria = f"{goal}. Hard requirements: {'; '.join(constraints)}."
+
+# After (fixed):
+success_criteria = '; '.join(constraints) if constraints else goal
+```
+
+The `task_description` (LLM-generated from goal) still carries the input-spec values
+to the executor, so it knows what to produce.  The verifier only sees verifiable
+output constraints, which now exactly match what the oracle checks.
+
+For `product_order_json`, constraints already cover all oracle checks (positive int,
+ISO date, etc.) — no change in behavior.
+
+The `task_description` prompt was also updated to explicitly ask the LLM to include
+specific values from the goal text, so the executor still receives complete input specification.
+
+### Expected outcome
+
+ACP `expense_claim` at ε=0.0: TCR should approach 1.00 (no false negatives at zero noise).
+Both protocols tied at ε=0.0 → divergence emerges cleanly under noise at ε>0.
+
+---
+
+## Entry 010 — 2026-04-11  Deterministic oracle pipeline + confusion matrix metrics
+
+### Motivation
+
+After Entry 009's fixes, both protocols hit TCR=1.00 at ε=0 on the old
+`product_order_json`/`expense_claim` scenarios. But these used an LLM-based
+Stage 2 verifier that introduced non-deterministic false negatives — the same
+code could pass one run and fail the next depending on model mood. This makes
+the noise-level comparison noisy in its own right.
+
+Additionally, the evaluation only tracked binary success/failure. For the paper's
+central claim ("ACP prevents wrong answers, MCP commits them under noise") we
+needed a confusion matrix: which sessions committed correct outputs (TP), which
+committed wrong outputs (FP), which correctly rejected bad outputs (TN), and
+which rejected outputs that would have been correct (FN = Strictness Tax).
+
+### Changes Made
+
+#### `scenarios/dataset_scenarios.py` (complete rewrite of evaluation layer)
+
+Replaced LLM-judged pass/fail with **execution-based deterministic verifiers**
+for five benchmark-grounded scenarios:
+
+| Scenario | Source | Verifier |
+|---|---|---|
+| `spider_concert_hall` | Spider (CC BY-SA 4.0) | SQLite in-memory: execute query, check name=Royal Opera House + capacity=2256 |
+| `spider_student_advisor` | Spider | SQLite in-memory: execute query, check COUNT=2 |
+| `humaneval_has_close_elements` | HumanEval/0 (MIT) | `exec()` + 6 unit tests |
+| `humaneval_sort_third` | HumanEval/33 (MIT) | `exec()` + 5 unit tests |
+| `toolbench_weather_pipeline` | ToolBench-inspired | tools_called order + is_safe logic check |
+
+Each scenario provides:
+- `session_verifier: (str) -> (bool, Optional[str])` — used by `ACPSession.verify_result()` as `semantic_fn`, replaces LLM Stage 2 entirely. Returns rich error detail (exact test failure, SQL error) for the `ErrorObject`.
+- `ground_truth_evaluator: (str) -> bool` — thin wrapper for `run_tests.py` oracle evaluation.
+
+Key insight: since `session_verifier` and `ground_truth_evaluator` are the same
+function, **ACP's verifier IS the oracle**. Zero Strictness Tax at ε=0.
+`ErrorObject.description` contains the exact test failure, enabling targeted correction.
+
+#### Oracle test vector bugs discovered and fixed
+
+During validation, two test cases had wrong expected values:
+
+1. `has_close_elements([1.0, 1.0], 0.0)` — expected `True` but canonical implementation
+   (`abs(a-b) < threshold`) returns `False` (0.0 < 0.0 is false, strict less-than).
+   Correct implementations were failing this test.
+
+2. `sort_third([1, 2, 3, 5, 6, 3, 4, 8, 9, 2])` — expected `[1,2,3,5,6,3,2,8,9,4]`
+   but `l[::3] = sorted([1,5,4,2]) = [1,2,4,5]` produces `[1,2,3,2,6,3,4,8,9,5]`.
+
+Both corrected. Root cause: test cases were written from memory rather than running
+the canonical implementation to derive expected outputs.
+
+#### `acp/primitives.py`
+- Added `last_attempted_output: Optional[str] = None` — last output the session
+  tried, saved even on ABORT. Used to evaluate FN (oracle on last attempt even
+  when the protocol failed to commit).
+
+#### `acp/agents/requesting.py`
+- `verify_result()` accepts new `semantic_fn=None` parameter.
+  When provided, replaces the LLM Stage 2 call with deterministic execution.
+  Returns structured `ErrorObject` with verifier error detail on failure.
+
+#### `acp/session.py`
+- `ACPSession.__init__()` accepts `session_verifier=None` parameter.
+- Passes `semantic_fn=self.session_verifier` to `verify_result()`.
+- Sets `self._metrics.last_attempted_output = raw_output` on EVERY execution
+  attempt, including those that do not commit.
+
+#### `baseline/mcp_session.py`
+- Added `last_attempted_output: Optional[str] = None` to `MCPMetrics`.
+  Saved after all retries exhausted — used for FN measurement on the MCP side.
+
+#### `run_tests.py` — confusion matrix integration
+
+`TrialRecord` extended with:
+- `oracle_on_last: Optional[bool]` — oracle result on `last_attempted_output`.
+  For successful sessions: same as `oracle_success`. For failed sessions:
+  indicates whether the last attempt was actually correct (FN) or wrong (TN).
+- `confusion` property: returns TP / FP / FN / TN string based on
+  `(success, oracle_success, oracle_on_last)`.
+
+`BenchmarkResult` extended with `tp`, `fp`, `fn`, `tn`, `precision`, `recall`,
+`fp_rate` properties computed from trial confusion labels.
+
+`_save_csv()` adds `confusion`, `oracle_on_last` columns to `results_trials.csv`
+and `tp`, `fp`, `fn`, `tn`, `precision`, `recall`, `fp_rate` to `results_agg.csv`.
+
+`_save_summary()` adds a Confusion Matrix table before the Full Metrics table.
+
+Both trial loops updated to:
+- Pass `session_verifier=scenario.get("session_verifier")` to `ACPSession`
+- Compute `oracle_on_last` from `m.last_attempted_output` / `r.last_attempted_output`
+- Pass `oracle_on_last` to `TrialRecord`
+
+### Baseline validation results
+
+Anthropic API (Claude Sonnet 4.6), ε=0.0, 3 trials, all 5 deterministic scenarios:
+
+```
+humaneval_has_close_elements  ACP=1.00  MCP=1.00
+humaneval_sort_third           ACP=1.00  MCP=1.00
+spider_concert_hall            ACP=1.00  MCP=1.00
+spider_student_advisor         ACP=1.00  MCP=1.00
+toolbench_weather_pipeline     ACP=1.00  MCP=1.00
+```
+
+ACP: ~13–21 steps, 1–3 retries, 5.6–9.2k tokens (negotiation + verification overhead).
+MCP: 1 step, 0 retries, 341–572 tokens.
+Both TCR=1.00 — baseline confirmed clean.
+
+---
+
+## Entry 011 — 2026-04-11  Per-session noise model + noise asymmetry analysis
+
+### Motivation
+
+After running the full ε ∈ {0.0, 0.1, 0.2, 0.3, 0.5} sweep on all 5 deterministic
+scenarios (5 trials each), data analysis revealed a structural asymmetry in the
+per-call noise model:
+
+```
+ε     ACP avg corruptions/trial  MCP avg corruptions/trial  ratio
+0.1   0.60                       0.20                       3.0×
+0.3   1.36                       0.60                       2.3×
+0.5   2.32                       1.00                       2.3×
+```
+
+ACP faces ~2.3× more noise events per trial than MCP at the same ε. The reason:
+- ACP makes ~4 RespondingAgent calls per session even at ε=0 (LLM errors on first
+  attempt trigger 2 retries even without noise injection — see Entry 010 baseline).
+  Each call independently draws the ε roll.
+- MCP makes 1 LLM call per attempt. First attempt succeeds at ε=0, so noise exposure
+  = 1 call at the ε draw.
+
+When noise fires on an ACP retry, that retry fails, triggering another retry, which
+also draws ε. Noise compounds through the retry stack. ACP is being tested harder
+not because of protocol design but because it makes more calls.
+
+### The per-call vs per-session distinction
+
+Two valid noise models test different things:
+
+| Model | Definition | Tests |
+|---|---|---|
+| **per-call** (current default) | Each LLM call independently draws ε | Protocol resilience under sustained adversarial conditions. Longer sessions face more cumulative noise. Stress test. |
+| **per-session** | Noise fires at most once per session instance | Recovery quality: given one corruption event, which protocol recovers better? Controlled comparison. |
+
+For the paper's primary claim ("ACP recovers from noise better than MCP"), the
+per-session model is more scientifically defensible. The per-call model conflates
+protocol quality with session length.
+
+Even under per-session noise, ACP's recovery is structurally different from MCP's:
+- ACP: `ErrorObject(description="Test failed: has_close_elements([...]) returned False, expected True")` + full session history → targeted, informed fix
+- MCP: "previous attempt failed, here's the bad output, try again" → blind retry
+
+### Changes Made
+
+#### `acp/noise/injector.py`
+- Added `per_session: bool = False` parameter to `NoiseInjector.__init__()`.
+- When `per_session=True`: after `_corruption_count` reaches 1, all subsequent
+  `maybe_corrupt()` calls return the raw output unchanged for that instance.
+- Since `NoiseInjector` is instantiated fresh per trial (`seed=42+t`), the cap
+  is automatically per-trial / per-session without any reset mechanism needed.
+
+#### `run_tests.py`
+- Added `--noise-per-session` CLI flag (`dest="noise_per_session"`).
+  When set, `NoiseInjector(per_session=True)` for both ACP and MCP trial loops.
+- Added `"noise_model": "per_session" | "per_call"` to `params` dict and
+  `summary.md` parameter table so runs are self-documenting.
+
+#### `docs/EXPERIMENT_METHODOLOGY.md`
+- Section 8 (Noise Rate Interpretation) updated with per-session model description,
+  the asymmetry data table, and guidance on which model to use for the paper's
+  primary figure vs. appendix stress test.
+
+### Recommended sweep configuration (paper primary)
+
+```bash
+# Per-session model — primary paper figure
+for eps in 0.1 0.2 0.3 0.5
+    uv run python3 run_tests.py benchmark --backend anthropic --trials 5 \
+      --noise $eps --noise-per-session --label ps-eps$eps \
+      --scenarios humaneval_has_close_elements humaneval_sort_third \
+        spider_concert_hall spider_student_advisor toolbench_weather_pipeline
+end
+
+# Per-call model — appendix stress test (already collected as sweep-eps*)
+```
+
+### Expected outcome
+
+Under per-session noise, ACP and MCP face the same number of corruption events.
+The comparison then cleanly isolates protocol design:
+- MCP: blind retry has ~ε probability of the retry also failing (independent draw)
+  but since noise cap is 1, retry is guaranteed clean → MCP may recover
+- ACP: structured `ErrorObject` gives the LLM the exact failure, session history
+  gives full context → ACP should recover more reliably
+
+The FP rate (wrong commits) remains the key safety metric. ACP should maintain
+near-zero FP even at high ε because the session_verifier rejects wrong outputs.
+MCP's FP rate tracks ε directly — it commits whatever passes `_is_valid()`.
+
+---
+
+## Entry 012 — 2026-04-11  Aggregated analysis and plotting pipeline
+
+### Motivation
+
+Each benchmark run produces a `results_agg.csv` and `summary.md` but comparing
+across noise levels required manually inspecting multiple files.  For the paper
+we need publication-quality resilience curves showing TCR vs ε, confusion matrix
+breakdowns, FP rate curves, and token efficiency plots across all runs at once.
+
+### Changes Made
+
+#### `analyze_runs.py` (new file)
+
+Standalone aggregation and plotting script.  Scans `logs/runs/` for run directories
+matching a label prefix, merges all `results_agg.csv` files, and produces:
+
+| Output | Description |
+|---|---|
+| `aggregated.csv` | All runs merged into one CSV — can be loaded in R/Excel |
+| `resilience_curves.png` | TCR vs ε — mean across all scenarios + one panel per scenario |
+| `confusion_breakdown.png` | TP/FP/FN/TN stacked bars vs ε, ACP and MCP side by side |
+| `fp_rate.png` | FP rate vs ε — primary safety metric; shaded area under MCP curve |
+| `token_efficiency.png` | Avg tokens vs ε; ACP execute/overhead split vs MCP total |
+| `precision_recall.png` | Precision and recall vs ε |
+| `report.md` | Text summary: mean TCR table, FP rate table, key finding bullets |
+
+All figures use a consistent paper palette: ACP=blue (#2563EB), MCP=red (#DC2626),
+TP=green, FP=red, FN=amber, TN=grey.
+
+CLI usage:
+```bash
+# Aggregate all runs whose directory name contains "sweep-eps"
+uv run python3 analyze_runs.py --label-prefix sweep-eps
+
+# Aggregate specific runs
+uv run python3 analyze_runs.py --runs logs/runs/dir1 logs/runs/dir2 --output logs/analysis/custom
+
+# Skip figure generation (just aggregated CSV + report)
+uv run python3 analyze_runs.py --label-prefix sweep-eps --no-plots
+```
+
+Works with both pandas (when available) and plain list-of-dicts fallback.
+Uses `matplotlib.use("Agg")` for headless server compatibility.
+
+---
+
 ## Entry 003 — 2026-04-10  Research infrastructure expansion + deterministic scenarios
 
 ### Motivation
