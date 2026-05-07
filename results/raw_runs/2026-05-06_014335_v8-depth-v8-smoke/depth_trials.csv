@@ -1,0 +1,5 @@
+protocol,noise_rate,trial,step1_committed,step2_committed,step3_committed,step4_committed,step1_oracle,step2_oracle,step3_oracle,step4_oracle,step1_noise_hit,step2_noise_hit,step3_noise_hit,step4_noise_hit,step1_tokens,step2_tokens,step3_tokens,step4_tokens,yield_k1,yield_k2,yield_k3,yield_k4,first_fp_step,tokens_until_first_fp,total_tokens
+ACP,0.2,1,1,1,1,1,1,1,1,1,1,1,1,1,9732,9199,9676,11317,1,1,1,1,,,39924
+ACP,0.2,2,1,1,1,0,1,1,1,0,0,0,1,1,6766,7121,9595,11179,1,1,1,0,,,34661
+MCP,0.2,1,1,1,1,1,1,1,0,0,0,0,1,0,472,704,705,953,1,1,0,0,3,1881,2834
+MCP,0.2,2,1,1,1,1,1,1,1,1,0,0,0,0,472,704,705,965,1,1,1,1,,,2846

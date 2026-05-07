@@ -1,0 +1,3 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,num_trials,tcr,tcr_noise_hit,tcr_noise_clean,tp,fp,fn,tn,precision,recall,fp_rate,avg_steps,avg_retries,avg_errors,avg_tokens,avg_execute_tokens,avg_overhead_tokens,avg_verify_count,avg_seconds,noise_hit_count
+2026-05-06_124603_v7b-smoke,2026-05-06,v7b-smoke,anthropic,0.2,ACP,v7b_docstring_generation,1,1.0,,1.0,1,0,0,0,1.0,1.0,0.0,17.0,2.0,2.0,8017.0,3958.0,4059.0,3.0,14.99,0
+2026-05-06_124603_v7b-smoke,2026-05-06,v7b-smoke,anthropic,0.2,MCP,v7b_docstring_generation,1,1.0,,1.0,1,0,0,0,1.0,1.0,0.0,1.0,0.0,0.0,337.0,337.0,0.0,1.0,1.3,0

@@ -1,0 +1,13 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,trial,oracle_success,protocol_success,noise_hit,corruptions,steps,retries,tokens,execute_tokens,overhead_tokens,verify_count,seconds
+2026-04-11_150116_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,ACP,product_order_json,1,1,1,0,0,13,1,6000,1912,4088,2,8.89
+2026-04-11_150116_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,ACP,product_order_json,2,1,1,0,0,13,1,6022,1904,4118,2,8.62
+2026-04-11_150116_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,ACP,product_order_json,3,1,1,0,0,13,1,6068,1906,4162,2,8.9
+2026-04-11_150116_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,MCP,product_order_json,1,1,1,0,0,2,0,342,342,0,1,1.0
+2026-04-11_150116_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,MCP,product_order_json,2,1,1,0,0,2,0,341,341,0,1,0.98
+2026-04-11_150116_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,MCP,product_order_json,3,1,1,0,0,2,0,342,342,0,1,1.02
+2026-04-11_150116_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,ACP,expense_claim,1,1,1,0,0,13,1,6959,2468,4491,2,11.83
+2026-04-11_150116_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,ACP,expense_claim,2,1,1,0,0,13,1,6958,2464,4494,2,11.52
+2026-04-11_150116_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,ACP,expense_claim,3,1,1,0,0,13,1,7161,2476,4685,2,11.63
+2026-04-11_150116_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,MCP,expense_claim,1,1,1,0,0,2,0,556,556,0,1,1.73
+2026-04-11_150116_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,MCP,expense_claim,2,1,1,0,0,2,0,556,556,0,1,1.8
+2026-04-11_150116_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,MCP,expense_claim,3,1,1,0,0,2,0,567,567,0,1,3.04

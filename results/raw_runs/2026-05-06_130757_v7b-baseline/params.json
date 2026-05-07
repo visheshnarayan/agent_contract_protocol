@@ -1,0 +1,24 @@
+{
+  "run_id": "2026-05-06_130757_v7b-baseline",
+  "date": "2026-05-06",
+  "time": "13:07:57",
+  "label": "v7b-baseline",
+  "backend": "anthropic",
+  "model": null,
+  "base_url": null,
+  "trials": 3,
+  "noise_rate": 0.0,
+  "noise_seed_base": 42,
+  "noise_seed_formula": "42 + trial_index + abs(hash(scenario_name)) % 10000",
+  "acp_max_retries": 3,
+  "acp_max_negotiation_rounds": 3,
+  "mcp_max_retries": 3,
+  "mcp_helper_agent": true,
+  "mcp_rule_repair": true,
+  "noise_model": "per_session",
+  "noise_types": "semantic_only",
+  "scenarios": [
+    "v7b_docstring_generation",
+    "v7b_function_explanation"
+  ]
+}

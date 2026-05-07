@@ -1,0 +1,301 @@
+[
+  {
+    "protocol": "ACP",
+    "scenario": "product_order_json",
+    "noise_rate": 0.5,
+    "num_trials": 3,
+    "tcr": 0.6666666666666666,
+    "tcr_noise_hit": 0.5,
+    "tcr_noise_clean": 1.0,
+    "noise_hit_count": 2,
+    "avg_steps": 13.0,
+    "avg_retries": 1.3333333333333333,
+    "avg_errors": 1.3333333333333333,
+    "avg_tokens": 1513.3333333333333,
+    "avg_seconds": 67.32370400428772,
+    "failures": [
+      "trial 3: ABORTED [noise\u00d73]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": true,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 9,
+        "retries": 0,
+        "tokens": 682,
+        "seconds": 38.98
+      },
+      {
+        "trial": 2,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 9,
+        "retries": 0,
+        "tokens": 718,
+        "seconds": 38.31
+      },
+      {
+        "trial": 3,
+        "success": false,
+        "noise_hit": true,
+        "corruptions": 3,
+        "steps": 21,
+        "retries": 4,
+        "tokens": 3140,
+        "seconds": 124.69
+      }
+    ]
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "product_order_json",
+    "noise_rate": 0.5,
+    "num_trials": 3,
+    "tcr": 0.6666666666666666,
+    "tcr_noise_hit": 0.6666666666666666,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 3,
+    "avg_steps": 5.0,
+    "avg_retries": 2.6666666666666665,
+    "avg_errors": 0.0,
+    "avg_tokens": 3860.6666666666665,
+    "avg_seconds": 404.6955903371175,
+    "failures": [
+      "trial 2: FAILED [noise\u00d72]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 4,
+        "retries": 2,
+        "tokens": 3281,
+        "seconds": 97.53
+      },
+      {
+        "trial": 2,
+        "success": false,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 6,
+        "retries": 3,
+        "tokens": 4417,
+        "seconds": 114.8
+      },
+      {
+        "trial": 3,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 3,
+        "steps": 5,
+        "retries": 3,
+        "tokens": 3884,
+        "seconds": 1001.75
+      }
+    ]
+  },
+  {
+    "protocol": "ACP",
+    "scenario": "user_profile_fetch",
+    "noise_rate": 0.5,
+    "num_trials": 3,
+    "tcr": 0.6666666666666666,
+    "tcr_noise_hit": 0.5,
+    "tcr_noise_clean": 1.0,
+    "noise_hit_count": 2,
+    "avg_steps": 13.0,
+    "avg_retries": 1.3333333333333333,
+    "avg_errors": 1.3333333333333333,
+    "avg_tokens": 1384.6666666666667,
+    "avg_seconds": 322.6952509880066,
+    "failures": [
+      "trial 3: ABORTED [noise\u00d74]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": true,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 9,
+        "retries": 0,
+        "tokens": 642,
+        "seconds": 33.54
+      },
+      {
+        "trial": 2,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 9,
+        "retries": 0,
+        "tokens": 663,
+        "seconds": 353.19
+      },
+      {
+        "trial": 3,
+        "success": false,
+        "noise_hit": true,
+        "corruptions": 4,
+        "steps": 21,
+        "retries": 4,
+        "tokens": 2849,
+        "seconds": 581.36
+      }
+    ]
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "user_profile_fetch",
+    "noise_rate": 0.5,
+    "num_trials": 3,
+    "tcr": 0.6666666666666666,
+    "tcr_noise_hit": 0.6666666666666666,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 3,
+    "avg_steps": 4.333333333333333,
+    "avg_retries": 2.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 2415.3333333333335,
+    "avg_seconds": 220.47403963406882,
+    "failures": [
+      "trial 1: FAILED [noise\u00d72]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": false,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 6,
+        "retries": 3,
+        "tokens": 3953,
+        "seconds": 142.14
+      },
+      {
+        "trial": 2,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 3,
+        "retries": 1,
+        "tokens": 1237,
+        "seconds": 468.05
+      },
+      {
+        "trial": 3,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 4,
+        "retries": 2,
+        "tokens": 2056,
+        "seconds": 51.24
+      }
+    ]
+  },
+  {
+    "protocol": "ACP",
+    "scenario": "data_transform",
+    "noise_rate": 0.5,
+    "num_trials": 3,
+    "tcr": 1.0,
+    "tcr_noise_hit": 1.0,
+    "tcr_noise_clean": 1.0,
+    "noise_hit_count": 2,
+    "avg_steps": 11.666666666666666,
+    "avg_retries": 0.6666666666666666,
+    "avg_errors": 0.6666666666666666,
+    "avg_tokens": 1624.6666666666667,
+    "avg_seconds": 204.86900099118552,
+    "failures": [],
+    "trials": [
+      {
+        "trial": 1,
+        "success": true,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 9,
+        "retries": 0,
+        "tokens": 890,
+        "seconds": 61.28
+      },
+      {
+        "trial": 2,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 9,
+        "retries": 0,
+        "tokens": 917,
+        "seconds": 429.63
+      },
+      {
+        "trial": 3,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 3,
+        "steps": 17,
+        "retries": 2,
+        "tokens": 3067,
+        "seconds": 123.7
+      }
+    ]
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "data_transform",
+    "noise_rate": 0.5,
+    "num_trials": 3,
+    "tcr": 0.3333333333333333,
+    "tcr_noise_hit": 0.3333333333333333,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 3,
+    "avg_steps": 5.666666666666667,
+    "avg_retries": 3.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 6076.666666666667,
+    "avg_seconds": 178.51962653795877,
+    "failures": [
+      "trial 2: FAILED [noise\u00d72]",
+      "trial 3: FAILED [noise\u00d73]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 3,
+        "steps": 5,
+        "retries": 3,
+        "tokens": 5185,
+        "seconds": 150.09
+      },
+      {
+        "trial": 2,
+        "success": false,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 6,
+        "retries": 3,
+        "tokens": 6421,
+        "seconds": 181.04
+      },
+      {
+        "trial": 3,
+        "success": false,
+        "noise_hit": true,
+        "corruptions": 3,
+        "steps": 6,
+        "retries": 3,
+        "tokens": 6624,
+        "seconds": 204.43
+      }
+    ]
+  }
+]

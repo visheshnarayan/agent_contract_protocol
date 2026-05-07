@@ -1,0 +1,93 @@
+[
+  {
+    "protocol": "ACP",
+    "scenario": "product_order_json",
+    "noise_rate": 0.2,
+    "num_trials": 3,
+    "tcr": 1.0,
+    "avg_steps": 9.0,
+    "avg_retries": 0.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 718.6666666666666,
+    "avg_seconds": 40.99268468221029,
+    "failures": []
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "product_order_json",
+    "noise_rate": 0.2,
+    "num_trials": 3,
+    "tcr": 0.0,
+    "avg_steps": 6.0,
+    "avg_retries": 3.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 4900.333333333333,
+    "avg_seconds": 133.8572369416555,
+    "failures": [
+      "trial 1: FAILED",
+      "trial 2: FAILED",
+      "trial 3: FAILED"
+    ]
+  },
+  {
+    "protocol": "ACP",
+    "scenario": "user_profile_fetch",
+    "noise_rate": 0.2,
+    "num_trials": 3,
+    "tcr": 0.6666666666666666,
+    "avg_steps": 14.333333333333334,
+    "avg_retries": 1.6666666666666667,
+    "avg_errors": 1.6666666666666667,
+    "avg_tokens": 1645.0,
+    "avg_seconds": 66.59347995122273,
+    "failures": [
+      "trial 2: ABORTED"
+    ]
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "user_profile_fetch",
+    "noise_rate": 0.2,
+    "num_trials": 3,
+    "tcr": 0.3333333333333333,
+    "avg_steps": 5.333333333333333,
+    "avg_retries": 2.6666666666666665,
+    "avg_errors": 0.0,
+    "avg_tokens": 3566.3333333333335,
+    "avg_seconds": 93.75947070121765,
+    "failures": [
+      "trial 2: FAILED",
+      "trial 3: FAILED"
+    ]
+  },
+  {
+    "protocol": "ACP",
+    "scenario": "data_transform",
+    "noise_rate": 0.2,
+    "num_trials": 3,
+    "tcr": 1.0,
+    "avg_steps": 9.0,
+    "avg_retries": 0.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 936.0,
+    "avg_seconds": 54.474469582239784,
+    "failures": []
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "data_transform",
+    "noise_rate": 0.2,
+    "num_trials": 3,
+    "tcr": 0.0,
+    "avg_steps": 6.0,
+    "avg_retries": 3.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 6532.333333333333,
+    "avg_seconds": 187.05422393480936,
+    "failures": [
+      "trial 1: FAILED",
+      "trial 2: FAILED",
+      "trial 3: FAILED"
+    ]
+  }
+]

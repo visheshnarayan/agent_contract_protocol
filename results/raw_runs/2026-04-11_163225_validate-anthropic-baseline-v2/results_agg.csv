@@ -1,0 +1,5 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,num_trials,tcr,tcr_noise_hit,tcr_noise_clean,avg_steps,avg_retries,avg_errors,avg_tokens,avg_execute_tokens,avg_overhead_tokens,avg_verify_count,avg_seconds,noise_hit_count
+2026-04-11_163225_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,ACP,product_order_json,3,1.0,,1.0,13.0,1.0,1.0,6118.7,2016.0,4102.7,2.0,9.35,0
+2026-04-11_163225_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,MCP,product_order_json,3,1.0,,1.0,1.0,0.0,0.0,341.0,341.0,0.0,1.0,1.03,0
+2026-04-11_163225_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,ACP,expense_claim,3,0.0,,0.0,21.0,4.0,4.0,11689.0,8603.3,3085.7,4.0,11.35,0
+2026-04-11_163225_validate-anthropic-baseline-v2,2026-04-11,validate-anthropic-baseline-v2,anthropic,0.0,MCP,expense_claim,3,1.0,,1.0,1.0,0.0,0.0,563.7,563.7,0.0,1.0,1.95,0

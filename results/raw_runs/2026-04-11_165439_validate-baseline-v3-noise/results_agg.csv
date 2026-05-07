@@ -1,0 +1,5 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,num_trials,tcr,tcr_noise_hit,tcr_noise_clean,avg_steps,avg_retries,avg_errors,avg_tokens,avg_execute_tokens,avg_overhead_tokens,avg_verify_count,avg_seconds,noise_hit_count
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,ACP,product_order_json,3,1.0,1.0,1.0,15.67,1.67,1.67,7557.7,3049.0,4508.7,2.67,10.39,2
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,MCP,product_order_json,3,1.0,1.0,1.0,1.33,0.33,0.0,467.0,467.0,0.0,1.33,1.4,1
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,ACP,expense_claim,3,0.3333,0.0,1.0,19.67,3.33,3.33,10860.7,7056.0,3804.7,3.67,12.11,2
+2026-04-11_165439_validate-baseline-v3-noise,2026-04-11,validate-baseline-v3-noise,anthropic,0.2,MCP,expense_claim,3,1.0,1.0,1.0,1.33,0.33,0.0,805.0,805.0,0.0,1.33,2.52,1

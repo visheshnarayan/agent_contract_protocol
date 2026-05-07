@@ -1,0 +1,13 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,num_trials,tcr,tcr_noise_hit,tcr_noise_clean,tp,fp,fn,tn,precision,recall,fp_rate,avg_steps,avg_retries,avg_errors,avg_tokens,avg_execute_tokens,avg_overhead_tokens,avg_verify_count,avg_seconds,noise_hit_count
+2026-04-12_002939_v2-baseline-hard,2026-04-12,v2-baseline-hard,anthropic,0.0,ACP,humaneval_fib4,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,17.0,2.0,2.0,8815.3,5181.0,3634.3,3.0,10.32,0
+2026-04-12_002939_v2-baseline-hard,2026-04-12,v2-baseline-hard,anthropic,0.0,MCP,humaneval_fib4,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,1.0,0.0,0.0,709.3,709.3,0.0,1.0,1.51,0
+2026-04-12_002939_v2-baseline-hard,2026-04-12,v2-baseline-hard,anthropic,0.0,ACP,humaneval_derivative,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,17.0,2.0,2.0,6684.0,3600.0,3084.0,3.0,7.98,0
+2026-04-12_002939_v2-baseline-hard,2026-04-12,v2-baseline-hard,anthropic,0.0,MCP,humaneval_derivative,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,1.0,0.0,0.0,488.0,488.0,0.0,1.0,1.03,0
+2026-04-12_002939_v2-baseline-hard,2026-04-12,v2-baseline-hard,anthropic,0.0,ACP,humaneval_circular_shift,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,17.0,2.0,2.0,7470.7,4373.0,3097.7,3.0,9.15,0
+2026-04-12_002939_v2-baseline-hard,2026-04-12,v2-baseline-hard,anthropic,0.0,MCP,humaneval_circular_shift,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,1.0,0.0,0.0,757.3,757.3,0.0,1.0,2.21,0
+2026-04-12_002939_v2-baseline-hard,2026-04-12,v2-baseline-hard,anthropic,0.0,ACP,spider_employee_manager,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,17.0,2.0,2.0,5964.3,3183.0,2781.3,3.0,7.44,0
+2026-04-12_002939_v2-baseline-hard,2026-04-12,v2-baseline-hard,anthropic,0.0,MCP,spider_employee_manager,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,1.0,0.0,0.0,403.7,403.7,0.0,1.0,0.85,0
+2026-04-12_002939_v2-baseline-hard,2026-04-12,v2-baseline-hard,anthropic,0.0,ACP,spider_department_budget,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,17.0,2.0,2.0,5963.0,3198.0,2765.0,3.0,7.74,0
+2026-04-12_002939_v2-baseline-hard,2026-04-12,v2-baseline-hard,anthropic,0.0,MCP,spider_department_budget,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,1.0,0.0,0.0,367.0,367.0,0.0,1.0,0.93,0
+2026-04-12_002939_v2-baseline-hard,2026-04-12,v2-baseline-hard,anthropic,0.0,ACP,spider_product_popularity,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,17.0,2.0,2.0,6547.0,3542.0,3005.0,3.0,8.31,0
+2026-04-12_002939_v2-baseline-hard,2026-04-12,v2-baseline-hard,anthropic,0.0,MCP,spider_product_popularity,3,1.0,,1.0,3,0,0,0,1.0,1.0,0.0,1.0,0.0,0.0,391.0,391.0,0.0,1.0,0.76,0

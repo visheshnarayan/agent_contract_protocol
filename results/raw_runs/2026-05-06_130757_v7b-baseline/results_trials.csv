@@ -1,0 +1,13 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,trial,oracle_success,protocol_success,confusion,oracle_on_last,noise_hit,corruptions,steps,retries,tokens,execute_tokens,overhead_tokens,verify_count,seconds
+2026-05-06_130757_v7b-baseline,2026-05-06,v7b-baseline,anthropic,0.0,ACP,v7b_docstring_generation,1,1,1,TP,1,0,0,17,2,7426,3550,3876,3,11.44
+2026-05-06_130757_v7b-baseline,2026-05-06,v7b-baseline,anthropic,0.0,ACP,v7b_docstring_generation,2,1,1,TP,1,0,0,17,2,7519,3517,4002,3,11.99
+2026-05-06_130757_v7b-baseline,2026-05-06,v7b-baseline,anthropic,0.0,ACP,v7b_docstring_generation,3,0,1,FP,0,0,0,17,2,8112,4024,4088,3,14.19
+2026-05-06_130757_v7b-baseline,2026-05-06,v7b-baseline,anthropic,0.0,MCP,v7b_docstring_generation,1,1,1,TP,1,0,0,1,0,332,332,0,1,1.32
+2026-05-06_130757_v7b-baseline,2026-05-06,v7b-baseline,anthropic,0.0,MCP,v7b_docstring_generation,2,1,1,TP,1,0,0,1,0,335,335,0,1,1.23
+2026-05-06_130757_v7b-baseline,2026-05-06,v7b-baseline,anthropic,0.0,MCP,v7b_docstring_generation,3,1,1,TP,1,0,0,1,0,331,331,0,1,1.32
+2026-05-06_130757_v7b-baseline,2026-05-06,v7b-baseline,anthropic,0.0,ACP,v7b_function_explanation,1,0,0,TN,0,0,0,21,4,10641,5515,5126,4,16.74
+2026-05-06_130757_v7b-baseline,2026-05-06,v7b-baseline,anthropic,0.0,ACP,v7b_function_explanation,2,0,0,FN,1,0,0,21,4,10582,5618,4964,4,14.05
+2026-05-06_130757_v7b-baseline,2026-05-06,v7b-baseline,anthropic,0.0,ACP,v7b_function_explanation,3,1,1,TP,1,0,0,21,3,10564,5548,5016,4,14.69
+2026-05-06_130757_v7b-baseline,2026-05-06,v7b-baseline,anthropic,0.0,MCP,v7b_function_explanation,1,1,1,TP,1,0,0,1,0,328,328,0,1,1.32
+2026-05-06_130757_v7b-baseline,2026-05-06,v7b-baseline,anthropic,0.0,MCP,v7b_function_explanation,2,1,1,TP,1,0,0,1,0,331,331,0,1,1.61
+2026-05-06_130757_v7b-baseline,2026-05-06,v7b-baseline,anthropic,0.0,MCP,v7b_function_explanation,3,1,1,TP,1,0,0,1,0,329,329,0,1,1.48

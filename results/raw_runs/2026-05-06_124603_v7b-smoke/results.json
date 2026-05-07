@@ -1,0 +1,70 @@
+[
+  {
+    "protocol": "ACP",
+    "scenario": "v7b_docstring_generation",
+    "noise_rate": 0.2,
+    "num_trials": 1,
+    "tcr": 1.0,
+    "tcr_noise_hit": null,
+    "tcr_noise_clean": 1.0,
+    "noise_hit_count": 0,
+    "avg_steps": 17.0,
+    "avg_retries": 2.0,
+    "avg_errors": 2.0,
+    "avg_tokens": 8017.0,
+    "avg_seconds": 14.986400127410889,
+    "failures": [],
+    "trials": [
+      {
+        "trial": 1,
+        "success": true,
+        "protocol_success": true,
+        "confusion": "TP",
+        "oracle_on_last": 1,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 17,
+        "retries": 2,
+        "tokens": 8017,
+        "execute_tokens": 3958,
+        "overhead_tokens": 4059,
+        "verify_count": 3,
+        "seconds": 14.99
+      }
+    ]
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "v7b_docstring_generation",
+    "noise_rate": 0.2,
+    "num_trials": 1,
+    "tcr": 1.0,
+    "tcr_noise_hit": null,
+    "tcr_noise_clean": 1.0,
+    "noise_hit_count": 0,
+    "avg_steps": 1.0,
+    "avg_retries": 0.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 337.0,
+    "avg_seconds": 1.2996678352355957,
+    "failures": [],
+    "trials": [
+      {
+        "trial": 1,
+        "success": true,
+        "protocol_success": true,
+        "confusion": "TP",
+        "oracle_on_last": 1,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 1,
+        "retries": 0,
+        "tokens": 337,
+        "execute_tokens": 337,
+        "overhead_tokens": 0,
+        "verify_count": 1,
+        "seconds": 1.3
+      }
+    ]
+  }
+]

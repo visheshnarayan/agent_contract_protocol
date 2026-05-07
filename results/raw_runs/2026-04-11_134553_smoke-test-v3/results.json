@@ -1,0 +1,196 @@
+[
+  {
+    "protocol": "ACP",
+    "scenario": "product_order_json",
+    "noise_rate": 0.2,
+    "num_trials": 2,
+    "tcr": 0.5,
+    "tcr_noise_hit": 0.5,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 2,
+    "avg_steps": 17.0,
+    "avg_retries": 2.5,
+    "avg_errors": 2.5,
+    "avg_tokens": 7831.5,
+    "avg_seconds": 68.77033388614655,
+    "failures": [
+      "trial 1: ABORTED [noise\u00d71]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": false,
+        "protocol_success": false,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 21,
+        "retries": 4,
+        "tokens": 10592,
+        "execute_tokens": 3380,
+        "overhead_tokens": 7212,
+        "verify_count": 4,
+        "seconds": 93.8
+      },
+      {
+        "trial": 2,
+        "success": true,
+        "protocol_success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 13,
+        "retries": 1,
+        "tokens": 5071,
+        "execute_tokens": 1555,
+        "overhead_tokens": 3516,
+        "verify_count": 2,
+        "seconds": 43.74
+      }
+    ]
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "product_order_json",
+    "noise_rate": 0.2,
+    "num_trials": 2,
+    "tcr": 0.0,
+    "tcr_noise_hit": 0.0,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 2,
+    "avg_steps": 6.0,
+    "avg_retries": 3.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 4886.0,
+    "avg_seconds": 138.034015417099,
+    "failures": [
+      "trial 1: FAILED [noise\u00d71]",
+      "trial 2: FAILED [noise\u00d72]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": false,
+        "protocol_success": false,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 6,
+        "retries": 3,
+        "tokens": 4717,
+        "execute_tokens": 3714,
+        "overhead_tokens": 1003,
+        "verify_count": 5,
+        "seconds": 130.38
+      },
+      {
+        "trial": 2,
+        "success": false,
+        "protocol_success": false,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 6,
+        "retries": 3,
+        "tokens": 5055,
+        "execute_tokens": 4018,
+        "overhead_tokens": 1037,
+        "verify_count": 5,
+        "seconds": 145.68
+      }
+    ]
+  },
+  {
+    "protocol": "ACP",
+    "scenario": "expense_claim",
+    "noise_rate": 0.2,
+    "num_trials": 2,
+    "tcr": 0.5,
+    "tcr_noise_hit": 0.5,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 2,
+    "avg_steps": 17.0,
+    "avg_retries": 2.5,
+    "avg_errors": 2.5,
+    "avg_tokens": 7257.5,
+    "avg_seconds": 68.72555363178253,
+    "failures": [
+      "trial 1: ABORTED [noise\u00d71]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": false,
+        "protocol_success": false,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 21,
+        "retries": 4,
+        "tokens": 8443,
+        "execute_tokens": 2736,
+        "overhead_tokens": 5707,
+        "verify_count": 4,
+        "seconds": 77.12
+      },
+      {
+        "trial": 2,
+        "success": true,
+        "protocol_success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 13,
+        "retries": 1,
+        "tokens": 6072,
+        "execute_tokens": 2036,
+        "overhead_tokens": 4036,
+        "verify_count": 2,
+        "seconds": 60.33
+      }
+    ]
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "expense_claim",
+    "noise_rate": 0.2,
+    "num_trials": 2,
+    "tcr": 0.0,
+    "tcr_noise_hit": 0.0,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 2,
+    "avg_steps": 6.0,
+    "avg_retries": 3.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 5421.0,
+    "avg_seconds": 409.8672915697098,
+    "failures": [
+      "trial 1: FAILED [noise\u00d71]",
+      "trial 2: FAILED [noise\u00d72]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": false,
+        "protocol_success": false,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 6,
+        "retries": 3,
+        "tokens": 5615,
+        "execute_tokens": 4458,
+        "overhead_tokens": 1157,
+        "verify_count": 5,
+        "seconds": 628.57
+      },
+      {
+        "trial": 2,
+        "success": false,
+        "protocol_success": false,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 6,
+        "retries": 3,
+        "tokens": 5227,
+        "execute_tokens": 3668,
+        "overhead_tokens": 1559,
+        "verify_count": 5,
+        "seconds": 191.16
+      }
+    ]
+  }
+]

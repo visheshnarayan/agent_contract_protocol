@@ -1,0 +1,11 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,trial,oracle_success,protocol_success,confusion,oracle_on_last,noise_hit,corruptions,steps,retries,tokens,execute_tokens,overhead_tokens,verify_count,seconds
+2026-04-20_164349_v4-fp-mech-tool,2026-04-20,v4-fp-mech-tool,anthropic,1.0,ACP,toolbench_weather_pipeline,1,1,1,TP,1,1,1,21,3,9785,6317,3468,4,12.23
+2026-04-20_164349_v4-fp-mech-tool,2026-04-20,v4-fp-mech-tool,anthropic,1.0,ACP,toolbench_weather_pipeline,2,1,1,TP,1,1,1,21,3,9744,6321,3423,4,12.15
+2026-04-20_164349_v4-fp-mech-tool,2026-04-20,v4-fp-mech-tool,anthropic,1.0,ACP,toolbench_weather_pipeline,3,1,1,TP,1,1,1,17,2,7550,4093,3457,3,9.72
+2026-04-20_164349_v4-fp-mech-tool,2026-04-20,v4-fp-mech-tool,anthropic,1.0,ACP,toolbench_weather_pipeline,4,1,1,TP,1,1,1,21,3,9795,6333,3462,4,10.26
+2026-04-20_164349_v4-fp-mech-tool,2026-04-20,v4-fp-mech-tool,anthropic,1.0,ACP,toolbench_weather_pipeline,5,1,1,TP,1,1,1,17,2,7595,4090,3505,3,10.0
+2026-04-20_164349_v4-fp-mech-tool,2026-04-20,v4-fp-mech-tool,anthropic,1.0,MCP,toolbench_weather_pipeline,1,1,1,TP,1,1,1,2,1,1138,1138,0,2,3.45
+2026-04-20_164349_v4-fp-mech-tool,2026-04-20,v4-fp-mech-tool,anthropic,1.0,MCP,toolbench_weather_pipeline,2,1,1,TP,1,1,1,1,0,547,547,0,1,1.11
+2026-04-20_164349_v4-fp-mech-tool,2026-04-20,v4-fp-mech-tool,anthropic,1.0,MCP,toolbench_weather_pipeline,3,1,1,TP,1,1,1,2,1,1138,1138,0,2,1.92
+2026-04-20_164349_v4-fp-mech-tool,2026-04-20,v4-fp-mech-tool,anthropic,1.0,MCP,toolbench_weather_pipeline,4,1,1,TP,1,1,1,1,0,547,547,0,1,2.52
+2026-04-20_164349_v4-fp-mech-tool,2026-04-20,v4-fp-mech-tool,anthropic,1.0,MCP,toolbench_weather_pipeline,5,1,1,TP,1,1,1,2,1,1138,1138,0,2,2.13

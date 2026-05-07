@@ -1,0 +1,11 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,num_trials,tcr,tcr_noise_hit,tcr_noise_clean,tp,fp,fn,tn,precision,recall,fp_rate,avg_steps,avg_retries,avg_errors,avg_tokens,avg_execute_tokens,avg_overhead_tokens,avg_verify_count,avg_seconds,noise_hit_count
+2026-04-11_232044_v2-ps-eps0.3,2026-04-11,v2-ps-eps0.3,anthropic,0.3,ACP,humaneval_has_close_elements,10,1.0,1.0,1.0,10,0,0,0,1.0,1.0,0.0,17.8,2.2,2.2,7287.0,4399.0,2888.0,3.2,8.32,7
+2026-04-11_232044_v2-ps-eps0.3,2026-04-11,v2-ps-eps0.3,anthropic,0.3,MCP,humaneval_has_close_elements,10,1.0,1.0,1.0,10,0,0,0,1.0,1.0,0.0,1.1,0.1,0.0,521.0,521.0,0.0,1.1,1.27,3
+2026-04-11_232044_v2-ps-eps0.3,2026-04-11,v2-ps-eps0.3,anthropic,0.3,ACP,humaneval_sort_third,10,1.0,1.0,1.0,10,0,0,0,1.0,1.0,0.0,17.8,2.2,2.2,8281.5,5145.8,3135.7,3.2,9.6,6
+2026-04-11_232044_v2-ps-eps0.3,2026-04-11,v2-ps-eps0.3,anthropic,0.3,MCP,humaneval_sort_third,10,1.0,1.0,1.0,10,0,0,0,1.0,1.0,0.0,1.0,0.0,0.0,564.0,564.0,0.0,1.0,1.96,3
+2026-04-11_232044_v2-ps-eps0.3,2026-04-11,v2-ps-eps0.3,anthropic,0.3,ACP,spider_concert_hall,10,1.0,1.0,1.0,10,0,0,0,1.0,1.0,0.0,17.4,2.1,2.1,6554.1,3633.5,2920.6,3.1,8.69,5
+2026-04-11_232044_v2-ps-eps0.3,2026-04-11,v2-ps-eps0.3,anthropic,0.3,MCP,spider_concert_hall,10,1.0,1.0,1.0,10,0,0,0,1.0,1.0,0.0,1.2,0.2,0.0,481.3,481.3,0.0,1.2,1.19,3
+2026-04-11_232044_v2-ps-eps0.3,2026-04-11,v2-ps-eps0.3,anthropic,0.3,ACP,spider_student_advisor,10,1.0,1.0,1.0,10,0,0,0,1.0,1.0,0.0,16.6,1.9,1.9,5556.0,2875.5,2680.5,2.9,7.38,6
+2026-04-11_232044_v2-ps-eps0.3,2026-04-11,v2-ps-eps0.3,anthropic,0.3,MCP,spider_student_advisor,10,1.0,1.0,1.0,10,0,0,0,1.0,1.0,0.0,1.2,0.2,0.0,409.1,409.1,0.0,1.2,1.07,2
+2026-04-11_232044_v2-ps-eps0.3,2026-04-11,v2-ps-eps0.3,anthropic,0.3,ACP,toolbench_weather_pipeline,10,1.0,1.0,1.0,10,0,0,0,1.0,1.0,0.0,15.4,1.6,1.6,7019.0,3337.7,3681.3,2.6,9.72,8
+2026-04-11_232044_v2-ps-eps0.3,2026-04-11,v2-ps-eps0.3,anthropic,0.3,MCP,toolbench_weather_pipeline,10,0.9,1.0,1.0,9,1,0,0,0.9,1.0,0.1,1.2,0.2,0.0,654.8,654.8,0.0,1.2,1.69,4

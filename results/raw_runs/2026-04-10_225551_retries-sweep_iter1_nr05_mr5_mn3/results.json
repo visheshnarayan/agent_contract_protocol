@@ -1,0 +1,289 @@
+[
+  {
+    "protocol": "ACP",
+    "scenario": "product_order_json",
+    "noise_rate": 0.5,
+    "num_trials": 3,
+    "tcr": 0.6666666666666666,
+    "tcr_noise_hit": 1.0,
+    "tcr_noise_clean": 0.0,
+    "noise_hit_count": 2,
+    "avg_steps": 11.333333333333334,
+    "avg_retries": 0.6666666666666666,
+    "avg_errors": 0.6666666666666666,
+    "avg_tokens": 1636.3333333333333,
+    "avg_seconds": 19.304674704869587,
+    "failures": [
+      "trial 1: ABORTED [no noise]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": false,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 8,
+        "retries": 0,
+        "tokens": 888,
+        "seconds": 14.28
+      },
+      {
+        "trial": 2,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 17,
+        "retries": 2,
+        "tokens": 3126,
+        "seconds": 27.18
+      },
+      {
+        "trial": 3,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 9,
+        "retries": 0,
+        "tokens": 895,
+        "seconds": 16.46
+      }
+    ]
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "product_order_json",
+    "noise_rate": 0.5,
+    "num_trials": 3,
+    "tcr": 1.0,
+    "tcr_noise_hit": 1.0,
+    "tcr_noise_clean": 1.0,
+    "noise_hit_count": 2,
+    "avg_steps": 2.6666666666666665,
+    "avg_retries": 0.6666666666666666,
+    "avg_errors": 0.0,
+    "avg_tokens": 582.0,
+    "avg_seconds": 3.2163612842559814,
+    "failures": [],
+    "trials": [
+      {
+        "trial": 1,
+        "success": true,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 2,
+        "retries": 0,
+        "tokens": 341,
+        "seconds": 2.02
+      },
+      {
+        "trial": 2,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 4,
+        "retries": 2,
+        "tokens": 1064,
+        "seconds": 4.68
+      },
+      {
+        "trial": 3,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 2,
+        "retries": 0,
+        "tokens": 341,
+        "seconds": 2.94
+      }
+    ]
+  },
+  {
+    "protocol": "ACP",
+    "scenario": "user_profile_fetch",
+    "noise_rate": 0.5,
+    "num_trials": 3,
+    "tcr": 0.6666666666666666,
+    "tcr_noise_hit": 0.5,
+    "tcr_noise_clean": 1.0,
+    "noise_hit_count": 2,
+    "avg_steps": 8.666666666666666,
+    "avg_retries": 0.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 770.0,
+    "avg_seconds": 13.442273696263632,
+    "failures": [
+      "trial 2: ABORTED [noise\u00d71]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": true,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 9,
+        "retries": 0,
+        "tokens": 761,
+        "seconds": 11.29
+      },
+      {
+        "trial": 2,
+        "success": false,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 8,
+        "retries": 0,
+        "tokens": 773,
+        "seconds": 15.53
+      },
+      {
+        "trial": 3,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 9,
+        "retries": 0,
+        "tokens": 776,
+        "seconds": 13.51
+      }
+    ]
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "user_profile_fetch",
+    "noise_rate": 0.5,
+    "num_trials": 3,
+    "tcr": 0.6666666666666666,
+    "tcr_noise_hit": 1.0,
+    "tcr_noise_clean": 1.0,
+    "noise_hit_count": 1,
+    "avg_steps": 2.0,
+    "avg_retries": 0.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 296.0,
+    "avg_seconds": 2.661646008491516,
+    "failures": [
+      "trial 2: exception \u2014 Error code: 429 - {'type': 'error', 'error': {'type': 'rate_limit_error', 'message': \"This request would exceed your organization's rate limit of 50 requests per minute (org: 648be7da-f178-46ea-8e5b-772414cf23c0, model: claude-haiku-4-5-20251001). For details, refer to: https://docs.claude.com/en/api/rate-limits. You can see the response headers for current usage. Please reduce the prompt length or the maximum tokens requested, or try again later. You may also contact sales at https://claude.com/contact-sales to discuss your options for a rate limit increase.\"}, 'request_id': 'req_011CZwEVmmbWHZthsfTuh1An'}"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": true,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 2,
+        "retries": 0,
+        "tokens": 296,
+        "seconds": 0.79
+      },
+      {
+        "trial": 3,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 2,
+        "retries": 0,
+        "tokens": 296,
+        "seconds": 4.53
+      }
+    ]
+  },
+  {
+    "protocol": "ACP",
+    "scenario": "data_transform",
+    "noise_rate": 0.5,
+    "num_trials": 3,
+    "tcr": 0.3333333333333333,
+    "tcr_noise_hit": 0.5,
+    "tcr_noise_clean": 0.0,
+    "noise_hit_count": 2,
+    "avg_steps": 14.666666666666666,
+    "avg_retries": 2.3333333333333335,
+    "avg_errors": 2.3333333333333335,
+    "avg_tokens": 4715.333333333333,
+    "avg_seconds": 30.416168053944904,
+    "failures": [
+      "trial 1: ABORTED [noise\u00d72]",
+      "trial 3: ABORTED [no noise]"
+    ],
+    "trials": [
+      {
+        "trial": 1,
+        "success": false,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 22,
+        "retries": 4,
+        "tokens": 7441,
+        "seconds": 53.71
+      },
+      {
+        "trial": 2,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 21,
+        "retries": 3,
+        "tokens": 6705,
+        "seconds": 34.99
+      },
+      {
+        "trial": 3,
+        "success": false,
+        "noise_hit": false,
+        "corruptions": 0,
+        "steps": 1,
+        "retries": 0,
+        "tokens": 0,
+        "seconds": 2.55
+      }
+    ]
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "data_transform",
+    "noise_rate": 0.5,
+    "num_trials": 3,
+    "tcr": 1.0,
+    "tcr_noise_hit": 1.0,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 3,
+    "avg_steps": 3.3333333333333335,
+    "avg_retries": 1.3333333333333333,
+    "avg_errors": 0.0,
+    "avg_tokens": 1449.3333333333333,
+    "avg_seconds": 5.555822690327962,
+    "failures": [],
+    "trials": [
+      {
+        "trial": 1,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 3,
+        "retries": 1,
+        "tokens": 1240,
+        "seconds": 4.67
+      },
+      {
+        "trial": 2,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 2,
+        "steps": 4,
+        "retries": 2,
+        "tokens": 1886,
+        "seconds": 7.13
+      },
+      {
+        "trial": 3,
+        "success": true,
+        "noise_hit": true,
+        "corruptions": 1,
+        "steps": 3,
+        "retries": 1,
+        "tokens": 1222,
+        "seconds": 4.87
+      }
+    ]
+  }
+]

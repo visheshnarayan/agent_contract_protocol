@@ -1,0 +1,74 @@
+{
+  "v4-fp-mechanism-code": {
+    "status": "done",
+    "started": "2026-04-21T01:43:10",
+    "command": "uv run python3 run_tests.py benchmark --backend anthropic --trials 5 --noise 1.0 --label v4-fp-mech-code --scenarios humaneval_has_close_elements humaneval_derivative humaneval_fib4 --noise-per-session --semantic-noise-only",
+    "finished": "2026-04-21T01:46:19",
+    "run_dir": "logs/runs/2026-04-21_014310_v4-fp-mech-code",
+    "returncode": 0
+  },
+  "v4-fp-mechanism-sql": {
+    "status": "done",
+    "started": "2026-04-21T01:46:19",
+    "command": "uv run python3 run_tests.py benchmark --backend anthropic --trials 5 --noise 1.0 --label v4-fp-mech-sql --scenarios spider_department_budget spider_product_popularity spider_employee_manager --noise-per-session --semantic-noise-only",
+    "finished": "2026-04-21T01:48:55",
+    "run_dir": "logs/runs/2026-04-21_014619_v4-fp-mech-sql",
+    "returncode": 0
+  },
+  "v4-fp-mechanism-tool": {
+    "status": "done",
+    "started": "2026-04-21T01:48:55",
+    "command": "uv run python3 run_tests.py benchmark --backend anthropic --trials 5 --noise 1.0 --label v4-fp-mech-tool --scenarios toolbench_weather_pipeline --noise-per-session --semantic-noise-only",
+    "finished": "2026-04-21T01:49:57",
+    "run_dir": "logs/runs/2026-04-21_014855_v4-fp-mech-tool",
+    "returncode": 0
+  },
+  "v5-semantic-sweep-eps0.0": {
+    "status": "done",
+    "started": "2026-04-21T01:51:09",
+    "command": "uv run python3 run_tests.py benchmark --backend anthropic --trials 10 --noise 0.0 --label v5-sem-eps0.0 --scenarios humaneval_has_close_elements humaneval_sort_third spider_concert_hall spider_student_advisor toolbench_weather_pipeline humaneval_fib4 humaneval_derivative humaneval_circular_shift spider_employee_manager spider_department_budget spider_product_popularity --noise-per-session --semantic-noise-only",
+    "finished": "2026-04-21T02:11:32",
+    "run_dir": "logs/runs/2026-04-21_015109_v5-sem-eps0.0",
+    "returncode": 0
+  },
+  "v5-semantic-sweep-eps0.2": {
+    "status": "done",
+    "started": "2026-04-21T02:11:32",
+    "command": "uv run python3 run_tests.py benchmark --backend anthropic --trials 10 --noise 0.2 --label v5-sem-eps0.2 --scenarios humaneval_has_close_elements humaneval_sort_third spider_concert_hall spider_student_advisor toolbench_weather_pipeline humaneval_fib4 humaneval_derivative humaneval_circular_shift spider_employee_manager spider_department_budget spider_product_popularity --noise-per-session --semantic-noise-only",
+    "finished": "2026-04-21T02:32:41",
+    "run_dir": "logs/runs/2026-04-21_021132_v5-sem-eps0.2",
+    "returncode": 0
+  },
+  "v5-semantic-sweep-eps0.4": {
+    "status": "done",
+    "started": "2026-04-21T02:32:41",
+    "command": "uv run python3 run_tests.py benchmark --backend anthropic --trials 10 --noise 0.4 --label v5-sem-eps0.4 --scenarios humaneval_has_close_elements humaneval_sort_third spider_concert_hall spider_student_advisor toolbench_weather_pipeline humaneval_fib4 humaneval_derivative humaneval_circular_shift spider_employee_manager spider_department_budget spider_product_popularity --noise-per-session --semantic-noise-only",
+    "finished": "2026-04-21T02:54:27",
+    "run_dir": "logs/runs/2026-04-21_023241_v5-sem-eps0.4",
+    "returncode": 0
+  },
+  "v5-semantic-sweep-eps0.6": {
+    "status": "done",
+    "started": "2026-04-21T02:54:27",
+    "command": "uv run python3 run_tests.py benchmark --backend anthropic --trials 10 --noise 0.6 --label v5-sem-eps0.6 --scenarios humaneval_has_close_elements humaneval_sort_third spider_concert_hall spider_student_advisor toolbench_weather_pipeline humaneval_fib4 humaneval_derivative humaneval_circular_shift spider_employee_manager spider_department_budget spider_product_popularity --noise-per-session --semantic-noise-only",
+    "finished": "2026-04-21T03:16:42",
+    "run_dir": "logs/runs/2026-04-21_025427_v5-sem-eps0.6",
+    "returncode": 0
+  },
+  "v5-semantic-sweep-eps0.8": {
+    "status": "done",
+    "started": "2026-04-21T03:16:42",
+    "command": "uv run python3 run_tests.py benchmark --backend anthropic --trials 10 --noise 0.8 --label v5-sem-eps0.8 --scenarios humaneval_has_close_elements humaneval_sort_third spider_concert_hall spider_student_advisor toolbench_weather_pipeline humaneval_fib4 humaneval_derivative humaneval_circular_shift spider_employee_manager spider_department_budget spider_product_popularity --noise-per-session --semantic-noise-only",
+    "finished": "2026-04-21T03:39:54",
+    "run_dir": "logs/runs/2026-04-21_031643_v5-sem-eps0.8",
+    "returncode": 0
+  },
+  "v5-semantic-sweep-eps1.0": {
+    "status": "failed",
+    "started": "2026-04-21T03:39:54",
+    "command": "uv run python3 run_tests.py benchmark --backend anthropic --trials 10 --noise 1.0 --label v5-sem-eps1.0 --scenarios humaneval_has_close_elements humaneval_sort_third spider_concert_hall spider_student_advisor toolbench_weather_pipeline humaneval_fib4 humaneval_derivative humaneval_circular_shift spider_employee_manager spider_department_budget spider_product_popularity --noise-per-session --semantic-noise-only",
+    "finished": "2026-04-21T03:43:44",
+    "run_dir": "logs/runs/2026-04-21_033954_v5-sem-eps1.0",
+    "returncode": 1
+  }
+}

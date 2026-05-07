@@ -1,0 +1,33 @@
+{
+  "run_id": "2026-04-21_033954_v5-sem-eps1.0",
+  "date": "2026-04-21",
+  "time": "03:39:54",
+  "label": "v5-sem-eps1.0",
+  "backend": "anthropic",
+  "model": null,
+  "base_url": null,
+  "trials": 10,
+  "noise_rate": 1.0,
+  "noise_seed_base": 42,
+  "noise_seed_formula": "42 + trial_index + abs(hash(scenario_name)) % 10000",
+  "acp_max_retries": 3,
+  "acp_max_negotiation_rounds": 3,
+  "mcp_max_retries": 3,
+  "mcp_helper_agent": true,
+  "mcp_rule_repair": true,
+  "noise_model": "per_session",
+  "noise_types": "semantic_only",
+  "scenarios": [
+    "humaneval_has_close_elements",
+    "humaneval_sort_third",
+    "spider_concert_hall",
+    "spider_student_advisor",
+    "toolbench_weather_pipeline",
+    "humaneval_fib4",
+    "humaneval_derivative",
+    "humaneval_circular_shift",
+    "spider_employee_manager",
+    "spider_department_budget",
+    "spider_product_popularity"
+  ]
+}

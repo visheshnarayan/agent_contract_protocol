@@ -1,0 +1,13 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,trial,oracle_success,protocol_success,confusion,oracle_on_last,noise_hit,corruptions,steps,retries,tokens,execute_tokens,overhead_tokens,verify_count,seconds
+2026-04-11_201255_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,ACP,humaneval_has_close_elements,1,1,1,TP,1,0,0,17,2,7474,4201,3273,3,8.46
+2026-04-11_201255_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,ACP,humaneval_has_close_elements,2,1,1,TP,1,0,0,17,2,6824,3937,2887,3,8.58
+2026-04-11_201255_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,ACP,humaneval_has_close_elements,3,1,1,TP,1,0,0,17,2,6754,3937,2817,3,7.91
+2026-04-11_201255_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,MCP,humaneval_has_close_elements,1,1,1,TP,1,0,0,1,0,472,472,0,1,1.0
+2026-04-11_201255_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,MCP,humaneval_has_close_elements,2,1,1,TP,1,0,0,1,0,472,472,0,1,0.93
+2026-04-11_201255_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,MCP,humaneval_has_close_elements,3,1,1,TP,1,0,0,1,0,472,472,0,1,1.14
+2026-04-11_201255_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,ACP,spider_concert_hall,1,1,1,TP,1,0,0,17,2,6198,3457,2741,3,8.11
+2026-04-11_201255_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,ACP,spider_concert_hall,2,1,1,TP,1,0,0,17,2,6221,3451,2770,3,7.89
+2026-04-11_201255_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,ACP,spider_concert_hall,3,1,1,TP,1,0,0,17,2,6211,3451,2760,3,10.25
+2026-04-11_201255_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,MCP,spider_concert_hall,1,1,1,TP,1,0,0,1,0,399,399,0,1,1.92
+2026-04-11_201255_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,MCP,spider_concert_hall,2,1,1,TP,1,0,0,1,0,399,399,0,1,0.89
+2026-04-11_201255_validate-deterministic-baseline,2026-04-11,validate-deterministic-baseline,anthropic,0.0,MCP,spider_concert_hall,3,1,1,TP,1,0,0,1,0,399,399,0,1,1.01

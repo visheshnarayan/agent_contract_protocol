@@ -1,0 +1,23 @@
+{
+  "run_id": "2026-05-06_124603_v7b-smoke",
+  "date": "2026-05-06",
+  "time": "12:46:03",
+  "label": "v7b-smoke",
+  "backend": "anthropic",
+  "model": null,
+  "base_url": null,
+  "trials": 1,
+  "noise_rate": 0.2,
+  "noise_seed_base": 42,
+  "noise_seed_formula": "42 + trial_index + abs(hash(scenario_name)) % 10000",
+  "acp_max_retries": 3,
+  "acp_max_negotiation_rounds": 3,
+  "mcp_max_retries": 3,
+  "mcp_helper_agent": true,
+  "mcp_rule_repair": true,
+  "noise_model": "per_session",
+  "noise_types": "semantic_only",
+  "scenarios": [
+    "v7b_docstring_generation"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "reference_eps": 0.5,
+  "acp_execute_tokens": 4061.1,
+  "acp_overhead_tokens": 3061.9,
+  "acp_total_tokens": 7123.0,
+  "acp_overhead_pct": 43.0,
+  "mcp_task_tokens_sim": 629.0,
+  "avg_tools_list_tokens": 225.2,
+  "mcp_corrected_tokens": 854.2,
+  "reported_ratio": 11.3,
+  "task_only_ratio": 6.5,
+  "fair_ratio": 4.8,
+  "fair_total_ratio": 8.3,
+  "domain_breakdown": {
+    "HumanEval": {
+      "acp_execute": 4723.5142857142855,
+      "acp_overhead": 3185.5,
+      "acp_total": 7909.0142857142855,
+      "mcp_task": 758.3,
+      "mcp_tools_list": 201,
+      "mcp_corrected": 959.3
+    },
+    "Spider": {
+      "acp_execute": 3435.8,
+      "acp_overhead": 2807.5,
+      "acp_total": 6243.3,
+      "mcp_task": 460.77142857142854,
+      "mcp_tools_list": 249,
+      "mcp_corrected": 709.7714285714285
+    },
+    "ToolBench": {
+      "acp_execute": 3931.25,
+      "acp_overhead": 3519.65,
+      "acp_total": 7450.9,
+      "mcp_task": 765.0,
+      "mcp_tools_list": 227,
+      "mcp_corrected": 992.0
+    }
+  },
+  "tools_list_by_domain": {
+    "HumanEval": 201,
+    "Spider": 249,
+    "ToolBench": 227
+  }
+}

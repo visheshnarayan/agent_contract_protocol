@@ -1,0 +1,13 @@
+{
+  "date": "2026-05-06",
+  "time": "01:54:10",
+  "label": "v8",
+  "backend": "anthropic",
+  "noise_levels": "0.0,0.2,0.4,0.6",
+  "trials": 10,
+  "protocols": [
+    "ACP",
+    "MCP"
+  ],
+  "chain": "depth_code_chain"
+}

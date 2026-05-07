@@ -1,0 +1,23 @@
+{
+  "run_id": "2026-04-20_180413_v4-fp-mech-tool",
+  "date": "2026-04-20",
+  "time": "18:04:13",
+  "label": "v4-fp-mech-tool",
+  "backend": "anthropic",
+  "model": null,
+  "base_url": null,
+  "trials": 5,
+  "noise_rate": 1.0,
+  "noise_seed_base": 42,
+  "noise_seed_formula": "42 + trial_index + abs(hash(scenario_name)) % 10000",
+  "acp_max_retries": 3,
+  "acp_max_negotiation_rounds": 3,
+  "mcp_max_retries": 3,
+  "mcp_helper_agent": true,
+  "mcp_rule_repair": true,
+  "noise_model": "per_session",
+  "noise_types": "semantic_only",
+  "scenarios": [
+    "toolbench_weather_pipeline"
+  ]
+}

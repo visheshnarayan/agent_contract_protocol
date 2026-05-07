@@ -1,0 +1,25 @@
+{
+  "run_id": "2026-04-20_171721_v4-fp-mech-code",
+  "date": "2026-04-20",
+  "time": "17:17:21",
+  "label": "v4-fp-mech-code",
+  "backend": "anthropic",
+  "model": null,
+  "base_url": null,
+  "trials": 5,
+  "noise_rate": 1.0,
+  "noise_seed_base": 42,
+  "noise_seed_formula": "42 + trial_index + abs(hash(scenario_name)) % 10000",
+  "acp_max_retries": 3,
+  "acp_max_negotiation_rounds": 3,
+  "mcp_max_retries": 3,
+  "mcp_helper_agent": true,
+  "mcp_rule_repair": true,
+  "noise_model": "per_session",
+  "noise_types": "semantic_only",
+  "scenarios": [
+    "humaneval_has_close_elements",
+    "humaneval_derivative",
+    "humaneval_fib4"
+  ]
+}

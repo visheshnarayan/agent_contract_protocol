@@ -1,0 +1,7 @@
+run_id,date,label,backend,noise_rate,protocol,scenario,num_trials,tcr,tcr_noise_hit,tcr_noise_clean,tp,fp,fn,tn,precision,recall,fp_rate,avg_steps,avg_retries,avg_errors,avg_tokens,avg_execute_tokens,avg_overhead_tokens,avg_verify_count,avg_seconds,noise_hit_count
+2026-04-21_014310_v4-fp-mech-code,2026-04-21,v4-fp-mech-code,anthropic,1.0,ACP,humaneval_has_close_elements,5,1.0,1.0,,5,0,0,0,1.0,1.0,0.0,21.0,3.0,3.0,8948.2,5998.0,2950.2,4.0,10.31,5
+2026-04-21_014310_v4-fp-mech-code,2026-04-21,v4-fp-mech-code,anthropic,1.0,MCP,humaneval_has_close_elements,5,0.0,1.0,,0,5,0,0,0.0,,1.0,1.0,0.0,0.0,472.0,472.0,0.0,1.0,1.13,5
+2026-04-21_014310_v4-fp-mech-code,2026-04-21,v4-fp-mech-code,anthropic,1.0,ACP,humaneval_derivative,5,1.0,1.0,,5,0,0,0,1.0,1.0,0.0,21.0,3.0,3.0,9027.8,5898.4,3129.4,4.0,11.34,5
+2026-04-21_014310_v4-fp-mech-code,2026-04-21,v4-fp-mech-code,anthropic,1.0,MCP,humaneval_derivative,5,0.0,1.0,,0,5,0,0,0.0,,1.0,1.0,0.0,0.0,488.0,488.0,0.0,1.0,1.37,5
+2026-04-21_014310_v4-fp-mech-code,2026-04-21,v4-fp-mech-code,anthropic,1.0,ACP,humaneval_fib4,5,1.0,1.0,,5,0,0,0,1.0,1.0,0.0,21.0,3.0,3.0,11450.8,7821.0,3629.8,4.0,11.41,5
+2026-04-21_014310_v4-fp-mech-code,2026-04-21,v4-fp-mech-code,anthropic,1.0,MCP,humaneval_fib4,5,0.0,1.0,,0,5,0,0,0.0,,1.0,1.0,0.0,0.0,700.0,700.0,0.0,1.0,1.78,5

@@ -1,0 +1,82 @@
+[
+  {
+    "protocol": "ACP",
+    "scenario": "product_order_json",
+    "noise_rate": 0.2,
+    "num_trials": 2,
+    "tcr": 0.0,
+    "tcr_noise_hit": null,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 0,
+    "avg_steps": 0.0,
+    "avg_retries": 0.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 0.0,
+    "avg_seconds": 0.0,
+    "failures": [
+      "trial 1: exception \u2014 No module named 'openai'",
+      "trial 2: exception \u2014 No module named 'openai'"
+    ],
+    "trials": []
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "product_order_json",
+    "noise_rate": 0.2,
+    "num_trials": 2,
+    "tcr": 0.0,
+    "tcr_noise_hit": null,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 0,
+    "avg_steps": 0.0,
+    "avg_retries": 0.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 0.0,
+    "avg_seconds": 0.0,
+    "failures": [
+      "trial 1: exception \u2014 No module named 'openai'",
+      "trial 2: exception \u2014 No module named 'openai'"
+    ],
+    "trials": []
+  },
+  {
+    "protocol": "ACP",
+    "scenario": "expense_claim",
+    "noise_rate": 0.2,
+    "num_trials": 2,
+    "tcr": 0.0,
+    "tcr_noise_hit": null,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 0,
+    "avg_steps": 0.0,
+    "avg_retries": 0.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 0.0,
+    "avg_seconds": 0.0,
+    "failures": [
+      "trial 1: exception \u2014 No module named 'openai'",
+      "trial 2: exception \u2014 No module named 'openai'"
+    ],
+    "trials": []
+  },
+  {
+    "protocol": "MCP",
+    "scenario": "expense_claim",
+    "noise_rate": 0.2,
+    "num_trials": 2,
+    "tcr": 0.0,
+    "tcr_noise_hit": null,
+    "tcr_noise_clean": null,
+    "noise_hit_count": 0,
+    "avg_steps": 0.0,
+    "avg_retries": 0.0,
+    "avg_errors": 0.0,
+    "avg_tokens": 0.0,
+    "avg_seconds": 0.0,
+    "failures": [
+      "trial 1: exception \u2014 No module named 'openai'",
+      "trial 2: exception \u2014 No module named 'openai'"
+    ],
+    "trials": []
+  }
+]

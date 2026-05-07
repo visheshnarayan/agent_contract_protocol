@@ -1,0 +1,21 @@
+{
+  "run_id": "2026-04-11_013635_noise-sweep_iter2_nr04_mr1_mn3",
+  "date": "2026-04-11",
+  "time": "01:36:35",
+  "label": "noise-sweep_iter2_nr04_mr1_mn3",
+  "backend": "anthropic",
+  "model": null,
+  "base_url": null,
+  "trials": 10,
+  "noise_rate": 0.4,
+  "noise_seed_base": 42,
+  "acp_max_retries": 3,
+  "acp_max_negotiation_rounds": 3,
+  "mcp_max_retries": 3,
+  "mcp_helper_agent": true,
+  "scenarios": [
+    "product_order_json",
+    "user_profile_fetch",
+    "data_transform"
+  ]
+}
