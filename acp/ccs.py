@@ -37,6 +37,7 @@ from acp.primitives import (
     SessionState,
     TerminationReason,
 )
+from acp.commitment import CommitmentCertificate
 
 
 @dataclass
@@ -65,6 +66,7 @@ class SessionRecord:
     committed_at: Optional[float] = None
     aborted_at: Optional[float] = None
     termination_reason: Optional[TerminationReason] = None
+    commitment_certificate: Optional[CommitmentCertificate] = None
 
 
 class CentralContractStore:
@@ -199,6 +201,34 @@ class CentralContractStore:
         """Cache arbitrary context artifacts (reasoning traces, tool outputs, etc.)."""
         with self._lock:
             self._sessions[session_id].execution_cache[key] = value
+
+    # ── Commitment Certificates ─────────────────────────────────────────────
+
+    def set_commitment_certificate(
+        self, session_id: str, certificate: CommitmentCertificate
+    ) -> None:
+        """Persist the certificate that authorizes a verified commitment."""
+        if certificate.session_id != session_id:
+            raise ValueError("Certificate session_id does not match CCS session")
+        with self._lock:
+            record = self._sessions[session_id]
+            if record.commitment_certificate is not None:
+                raise ValueError("Session already has a commitment certificate")
+            record.commitment_certificate = certificate
+        self._audit(
+            session_id,
+            "COMMITMENT_CERTIFICATE_SET",
+            self._sessions[session_id].state,
+            self._sessions[session_id].state,
+            certificate.certificate_hash,
+        )
+
+    def get_commitment_certificate(
+        self, session_id: str
+    ) -> Optional[CommitmentCertificate]:
+        """Return the certificate, if this session has produced one."""
+        with self._lock:
+            return self._sessions[session_id].commitment_certificate
 
     # ── Retry Tracking ───────────────────────────────────────────────────────
 

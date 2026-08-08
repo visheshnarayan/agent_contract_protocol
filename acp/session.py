@@ -26,10 +26,11 @@ stateless protocols where a 400 error destroys all accumulated context.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Optional
 
 from acp.ccs import CentralContractStore
+from acp.commitment import build_commitment_certificate
 from acp.fsm import InvalidTransitionError, SessionFSM
 from acp.noise.injector import NoiseInjector
 from acp.primitives import (
@@ -43,6 +44,7 @@ from acp.primitives import (
     SessionState,
     TerminationReason,
 )
+from acp.commitment import VerifierBinding
 
 if TYPE_CHECKING:
     from acp.logger import RunLogger
@@ -54,6 +56,8 @@ class SessionConfig:
     max_negotiation_rounds: int = 3    # max REJECT→renegotiate cycles
     max_retries: int = 3               # max ERROR→correct cycles (paper uses ~3)
     hold_timeout_seconds: float = 30.0 # abort if HOLD persists beyond this
+    require_commitment_certificate: bool = False
+    verifier_binding: Optional[VerifierBinding] = None
 
 
 class ACPSession:
@@ -94,6 +98,10 @@ class ACPSession:
             task_name="",
             noise_rate=noise_injector.noise_rate if noise_injector else 0.0,
         )
+        if self.config.require_commitment_certificate and self.config.verifier_binding is None:
+            raise ValueError(
+                "verifier_binding is required when commitment certificates are enabled"
+            )
 
     # ── Public Entry Point ───────────────────────────────────────────────────
 
@@ -389,6 +397,24 @@ class ACPSession:
             self._metrics.last_attempted_output = raw_output
 
             if passed:
+                if self.config.require_commitment_certificate:
+                    try:
+                        certificate = build_commitment_certificate(
+                            session_id=self.session_id,
+                            contract=asdict(current_contract),
+                            output=raw_output,
+                            verifier=self.config.verifier_binding,
+                            trace={
+                                "attempt": attempt + 1,
+                                "verification": "PASS",
+                                "error_count": self._metrics.error_objects_issued,
+                            },
+                        )
+                        self.ccs.set_commitment_certificate(self.session_id, certificate)
+                    except Exception as exc:
+                        self._log("CERTIFICATE ERROR", str(exc))
+                        self._metrics.exception_detail = str(exc)
+                        return False
                 self._log("VERIFY PASS", "Output satisfies contract — issuing COMMIT")
                 self._metrics.final_output = raw_output
                 return True
