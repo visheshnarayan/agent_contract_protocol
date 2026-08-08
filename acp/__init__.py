@@ -30,6 +30,7 @@ from acp.primitives import (
 )
 from acp.fsm import SessionFSM, InvalidTransitionError, VALID_TRANSITIONS
 from acp.ccs import CentralContractStore, SessionRecord
+from acp.sqlite_ccs import SQLiteContractStore
 from acp.session import ACPSession, SessionConfig
 
 __all__ = [
@@ -39,5 +40,6 @@ __all__ = [
     "ErrorObject", "ExecutionResult", "SessionMetrics", "AuditEntry",
     "SessionFSM", "InvalidTransitionError", "VALID_TRANSITIONS",
     "CentralContractStore", "SessionRecord",
+    "SQLiteContractStore",
     "ACPSession", "SessionConfig",
 ]
