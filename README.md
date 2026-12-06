@@ -1,75 +1,72 @@
 # Agent Contract Protocol (ACP)
 
-ACP is a session-layer protocol for LLM agent interactions. It wraps agent calls in a stateful session with a deterministic execution oracle that must pass before an answer is committed.
+**Reliability Must Be a Protocol-Level Requirement of the Agentic Web**
+
+[Preprint (PDF)](paper/preprint.pdf) · Vishesh Narayan, Faizan Wajid, Ashok Agarwala · University of Maryland
 
 ---
 
-## Repository Structure
+## The Problem
+
+Protocols like MCP and A2A treat every agent call as an independent, stateless request. When a tool returns a syntactically valid but semantically wrong result, the protocol passes it through without verification. The agent confidently commits the wrong answer. This is a **false commitment**, and it has nothing to do with model capability.
+
+A more capable model receiving corrupted input produces a *more coherent* but equally wrong answer. The corruption is at the protocol boundary, not in the reasoning.
+
+**MCP false commitment rate under semantic noise — by model family:**
+
+![Cross-model FCR comparison](paper/figures/cross_model_fcr.png)
+
+MCP's false commitment rate (FCR) is 0.27–0.40 regardless of whether you use GPT-4o-mini, Claude Haiku 4.5, or Gemini 2.5 Flash. The gap is structural, not a capability problem.
+
+---
+
+## The Solution
+
+ACP adds a session layer built on three primitives:
+
+1. **Persistent Context Handles** — a shared `SessionID` established at handshake, so session state is protocol-managed, not just accumulated chat history
+2. **Structured Error Signaling** — typed `ErrorObject` responses that distinguish semantic failures from transport failures and enable in-session correction without restarting
+3. **Deterministic Task Bounds** — `BEGIN_TASK` / `END_TASK` boundaries with an execution oracle that must pass before any output is committed; two and only two terminal states: `COMMITTED` (verified correct) or `ABORTED` (retry limit exceeded)
 
 ```
-.
-├── acp/                        # Core protocol library
-│   ├── primitives.py           # Types: Contract, ErrorObject, SessionMetrics, FSM states
-│   ├── fsm.py                  # 8-state session FSM
-│   ├── ccs.py                  # Central Contract Store — in-memory session registry
-│   ├── session.py              # ACPSession orchestrator
-│   ├── backend.py              # LLM backend abstraction (Anthropic, Ollama, LM Studio)
-│   ├── logger.py               # Structured run logging
-│   ├── agents/
-│   │   ├── requesting.py       # RequestingAgent
-│   │   └── responding.py       # RespondingAgent
-│   └── noise/
-│       └── injector.py         # Fault injector: SEMANTIC_CORRUPTION, MISSING_FIELD, SYNTAX_ERROR
-│
-├── baseline/
-│   └── mcp_session.py          # Stateless MCP baseline
-│
-├── scenarios/                  # Benchmark scenarios with deterministic execution oracles
-│   ├── dataset_scenarios.py    # HumanEval (5) + Spider (5) + ToolBench (1)
-│   ├── scenarios_v2.py         # 20 domain scenarios
-│   ├── pipeline_scenarios.py   # Multi-step dependency chains
-│   ├── adversarial_scenarios.py
-│   ├── depth_scenarios.py
-│   └── scenario_a–g.py
-│
-├── mcp_server/
-│   ├── server.py               # MCP protocol server
-│   ├── ccs_server.py           # CCS server
-│   ├── client.py
-│   └── agent.py
-│
-├── experiments/
-│   ├── runner.py               # Single trial execution
-│   ├── sweep.py                # Parameter grid (ε × scenarios × protocols)
-│   ├── graphs.py               # Plot generation
-│   ├── report.py               # CSV export
-│   ├── token_accounting.py     # Token cost analysis
-│   └── log.json                # Run registry
-│
-├── tests/
-│   ├── test_protocol.py        # Unit tests — no API calls (~5s)
-│   └── test_integration.py     # End-to-end tests — requires API key (~2–5 min)
-│
-├── docs/
-│   ├── PROTOCOL_DESIGN.md
-│   ├── EXPERIMENT_METHODOLOGY.md
-│   ├── BENCHMARK_RESULTS.md
-│   ├── IMPLEMENTATION.md
-│   └── ACP_ANALYSIS.md
-│
-├── results/
-│   ├── v5_single_step_sweep/   # 14 figures + generate_plots.py
-│   ├── v8_pipeline_depth/      # 4 figures + generate_plots.py
-│   ├── v7b_formalizability/    # 3 figures + generate_plots.py
-│   ├── token_accounting/       # metrics.json + figure
-│   ├── paper_figures/          # 11 PNGs
-│   └── raw_runs/               # 119 timestamped run directories
-│
-├── run_tests.py
-├── run_experiments.py
-├── analyze_runs.py
-└── pyproject.toml
+INIT → NEGOTIATING → AGREED → EXECUTING ⇄ HOLD
+                                   ↓
+                               VERIFYING → COMMITTED  ✓
+                                   ↓
+                            EXECUTING ← (retry < limit)
+                                   ↓
+                               ABORTED  ✗  (retry ≥ limit)
 ```
+
+---
+
+## Results
+
+**ACP achieves FCR = 0.000 across all benchmarks, all noise levels, and all model families.** MCP commits false positives at FCR = 0.27–1.00 depending on task difficulty, even with zero injected noise.
+
+![Multi-dataset headline results](paper/figures/multi_dataset_headline.png)
+
+Evaluated on four published benchmarks: APPS (code generation), InterCode-Spider (multi-turn SQL), SWE-bench Verified (software engineering), TravelPlanner (constrained planning).
+
+**ACP vs. baselines on InterCode-Spider at ε = 0.4:**
+
+![Baseline comparison](paper/figures/baseline_comparison_final.png)
+
+Self-Refine and LLM-as-Judge reduce false positives but cannot eliminate them. Only deterministic oracle verification achieves FCR = 0.000. ACP's typed error feedback yields higher task completion (TCR = 0.900) than MCP + oracle + retry (0.855) because structured error context enables directed self-correction rather than blind retry.
+
+---
+
+## Pipeline Depth
+
+In multi-step workflows an error at step *k* propagates to all downstream steps. Under a stateless protocol with per-step corruption probability ε, the probability of a correct final output is at most (1 − ε)^k. ACP verifies each step before passing output downstream.
+
+![Pipeline yield vs depth](paper/figures/yield_vs_depth.png)
+
+At k = 4 steps, ε = 0.6: **ACP yield = 1.000 vs. MCP yield = 0.100** — a 90-point gap. MCP's error compounds exponentially; ACP's is flat.
+
+ACP's per-session token overhead (5–16×) reverses in total pipeline compute at K ≥ 5 steps for ε = 0.4 and K ≥ 2 steps for ε = 0.8.
+
+![Pipeline cost breakeven](paper/figures/pipeline_breakeven.png)
 
 ---
 
@@ -78,151 +75,49 @@ ACP is a session-layer protocol for LLM agent interactions. It wraps agent calls
 Requires Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
+git clone https://github.com/visheshnarayan/agent_contract_protocol
+cd agent_contract_protocol
 uv sync
-export ANTHROPIC_API_KEY=sk-ant-...
+export ANTHROPIC_API_KEY=...
 ```
-
----
-
-## Experiments
-
-### V4 — ε = 1.0, 5 trials per group
 
 ```bash
-uv run python3 run_tests.py benchmark \
-  --backend anthropic --trials 5 --noise 1.0 \
-  --label v4-fp-mech-code \
-  --scenarios humaneval_has_close_elements humaneval_derivative humaneval_fib4 \
-  --noise-per-session --semantic-noise-only
-
-uv run python3 run_tests.py benchmark \
-  --backend anthropic --trials 5 --noise 1.0 \
-  --label v4-fp-mech-sql \
-  --scenarios spider_department_budget spider_product_popularity spider_employee_manager \
-  --noise-per-session --semantic-noise-only
-
-uv run python3 run_tests.py benchmark \
-  --backend anthropic --trials 5 --noise 1.0 \
-  --label v4-fp-mech-tool \
-  --scenarios toolbench_weather_pipeline \
-  --noise-per-session --semantic-noise-only
-```
-
-### V5 — 11 scenarios × 6 ε levels × 10 trials
-
-```bash
-for EPS in 0.0 0.2 0.4 0.6 0.8 1.0; do
-  uv run python3 run_tests.py benchmark \
-    --backend anthropic --trials 10 --noise $EPS \
-    --label v5-sem-eps${EPS} \
-    --scenarios humaneval_has_close_elements humaneval_sort_third \
-      spider_concert_hall spider_student_advisor toolbench_weather_pipeline \
-      humaneval_fib4 humaneval_derivative humaneval_circular_shift \
-      spider_employee_manager spider_department_budget spider_product_popularity \
-    --noise-per-session --semantic-noise-only
-done
-
-# Regenerate figures
-cd results/v5_single_step_sweep && uv run python3 generate_plots.py
-# Or from fresh runs:
-uv run python3 analyze_runs.py --label-prefix v5-sem --output results/v5_single_step_sweep
-```
-
-### V8 — Pipeline depth, k ∈ {1,2,3,4}, ε ∈ {0.0, 0.2, 0.4, 0.6}, 10 trials
-
-```bash
-uv run python3 run_tests.py benchmark \
-  --backend anthropic --trials 10 \
-  --label v8-depth \
-  --scenarios depth_code_chain_4step \
-  --noise-sweep 0.0 0.2 0.4 0.6 \
-  --noise-per-session --semantic-noise-only
-
-cd results/v8_pipeline_depth && uv run python3 generate_plots.py
-```
-
-### V7b — Open-ended tasks, LLM-as-judge verifier
-
-```bash
-uv run python3 run_tests.py benchmark \
-  --backend anthropic --trials 3 \
-  --label v7b-baseline \
-  --scenarios open_ended_explanation open_ended_docstring \
-  --noise 0.0 --noise-per-session --semantic-noise-only
-
-uv run python3 run_tests.py benchmark \
-  --backend anthropic --trials 3 \
-  --label v7b-eps04 \
-  --scenarios open_ended_explanation open_ended_docstring \
-  --noise 0.4 --noise-per-session --semantic-noise-only
-
-cd results/v7b_formalizability && uv run python3 generate_plots.py
+uv run python3 run_tests.py unit                   # protocol unit tests, no API calls (~5s)
+uv run python3 run_tests.py integration            # end-to-end, requires API key (~2–5 min)
+uv run python3 run_tests.py benchmark --trials 5   # ACP vs. MCP comparison
+uv run python3 main.py demo --noise 0.2            # single ACP session demo
 ```
 
 ---
 
-## Tests
+## Repository Structure
 
-```bash
-uv run pytest tests/test_protocol.py -v      # no API calls
-uv run pytest tests/test_integration.py -v  # requires API key
+```
+acp/                    # Core protocol library
+  primitives.py         # Contract, ErrorObject, SessionMetrics, FSM states
+  fsm.py                # 8-state session FSM with InvalidTransitionError
+  ccs.py                # Central Contract Store — externalized session state
+  session.py            # ACPSession orchestrator
+  agents/               # RequestingAgent, RespondingAgent
+  noise/injector.py     # Fault injector: SEMANTIC_CORRUPTION, MISSING_FIELD, SYNTAX_ERROR
+
+baseline/
+  mcp_session.py        # Stateless MCP baseline (structural validation only)
+
+scenarios/              # Benchmark scenarios with deterministic execution oracles
+experiments/            # Runner, sweep, graphs, token accounting
+paper/                  # Preprint PDF + LaTeX source + all figures
 ```
 
 ---
 
-## Session FSM
+## Citation
 
+```bibtex
+@article{narayan2026acp,
+  title   = {Reliability Must Be a Protocol-Level Requirement of the Agentic Web},
+  author  = {Narayan, Vishesh and Wajid, Faizan and Agarwala, Ashok},
+  year    = {2026},
+  note    = {Preprint}
+}
 ```
-INIT → NEGOTIATING → AGREED → EXECUTING ⇄ HOLD
-                                   ↓
-                               VERIFYING → COMMITTED  ✓
-                                   ↓
-                              EXECUTING ← (retry < limit)
-                                   ↓
-                               ABORTED  ✗  (retry ≥ limit)
-```
-
----
-
-## Noise Types
-
-| Type | Mutation |
-|---|---|
-| `SEMANTIC_CORRUPTION` | Correct structure, wrong values |
-| `MISSING_FIELD` | Drops a required field |
-| `SYNTAX_ERROR` | Malforms the response |
-
-V5 and V8 use `--semantic-noise-only`.
-
----
-
-## Scenarios
-
-| Scenario | Source | Oracle |
-|---|---|---|
-| `humaneval_has_close_elements` | HumanEval #0 | Python exec |
-| `humaneval_sort_third` | HumanEval #33 | Python exec |
-| `humaneval_fib4` | HumanEval #46 | Python exec |
-| `humaneval_derivative` | HumanEval #62 | Python exec |
-| `humaneval_circular_shift` | HumanEval #65 | Python exec |
-| `spider_concert_hall` | Spider | SQLite |
-| `spider_student_advisor` | Spider | SQLite |
-| `spider_employee_manager` | Spider | SQLite |
-| `spider_department_budget` | Spider | SQLite |
-| `spider_product_popularity` | Spider | SQLite |
-| `toolbench_weather_pipeline` | ToolBench | Tool sequence |
-
----
-
-## Results
-
-| File | Contents |
-|---|---|
-| `v5_single_step_sweep/fp_rate.png` | FPR vs. ε |
-| `v5_single_step_sweep/confusion_breakdown.png` | TP/FP/TN/FN per protocol |
-| `v5_single_step_sweep/fp_by_scenario_eps06.png` | Per-scenario FPR at ε = 0.6 |
-| `v5_single_step_sweep/pipeline_breakeven.png` | Token cost by pipeline depth |
-| `v8_pipeline_depth/yield_vs_depth.png` | Pipeline yield vs. depth |
-| `v8_pipeline_depth/cascade_position.png` | First FP step distribution |
-| `v7b_formalizability/tcr_comparison.png` | TCR comparison on open-ended tasks |
-| `token_accounting/token_breakdown.png` | Token cost per protocol and phase |
