@@ -1,0 +1,360 @@
+% --- FOUNDATIONAL SYSTEMS & PROTOCOLS ---
+
+@phdthesis{fielding2000rest,
+  title={Architectural Styles and the Design of Network-based Software Architectures},
+  author={Fielding, Roy Thomas},
+  year={2000},
+  school={University of California, Irvine},
+  note={Defines the REST constraints you argue are a mismatch for agents.}
+}
+
+@article{cerf1974protocol,
+  title={A Protocol for Packet Network Intercommunication},
+  author={Cerf, Vinton and Kahn, Robert},
+  journal={IEEE Transactions on Communications},
+  volume={22},
+  number={5},
+  pages={637--648},
+  year={1974},
+  note={The foundational TCP paper for your "Reliable Stream" analogy.}
+}
+
+@book{iso7498_osi,
+  author = {{ISO/IEC}},
+  title = {Information technology -- Open Systems Interconnection -- Basic Reference Model: The Basic Model},
+  publisher = {International Organization for Standardization},
+  address = {Geneva, CH},
+  edition = {2nd},
+  year = {1994},
+  note={Standard citation for the OSI Stack / Layer 5 Session Layer.}
+}
+
+@article{haerder1983principles,
+  title={Principles of Transaction-Oriented Database Recovery},
+  author={Haerder, Theo and Reuter, Andreas},
+  journal={ACM Computing Surveys (CSUR)},
+  volume={15},
+  number={4},
+  pages={287--317},
+  year={1983},
+  note={Use this to support your claims on Transactional Atomicity (ACID).}
+}
+
+@online{http_codes,
+    author={IANA},
+    title={Hypertext Transfer Protocol (HTTP) Status Code Registry},
+    year={2025},
+    url={https://www.iana.org/assignments/http-status-codes/http-status-codes.xhtml}
+}    
+
+% --- LLM AGENT FRAMEWORKS & STANDARDS ---
+
+@article{wu2023autogen,
+  title={{AutoGen}: Enabling Next-Gen {LLM} Applications via Multi-Agent Conversation Framework},
+  author={Wu, Qingyun and Bansal, Gagan and Zhang, Jieyu and Wu, Yiran and Li, Beibin and Zhu, Erkang and Li, Chuwei and Zhang, Li and Rowe, Michael and Bennett, Ahmed Hassan and others},
+  url={https://arxiv.org/abs/2308.08155},
+  journal={arXiv preprint arXiv:2308.08155},
+  year={2023}
+}
+
+@misc{mcp,
+      title={Model Context Protocol (MCP): Landscape, Security Threats, and Future Research Directions}, 
+      author={Xinyi Hou and Yanjie Zhao and Shenao Wang and Haoyu Wang},
+      year={2025},
+      eprint={2503.23278},
+      archivePrefix={arXiv},
+      primaryClass={cs.CR},
+      url={https://arxiv.org/abs/2503.23278}, 
+}
+
+@online{google2024a2a,
+  author = {Google},
+  title = {Agent-to-Agent ({A2A}) Communication Standard},
+  year = {2024},
+  url = {https://arxiv.org/abs/2504.16902},
+  note={Stateless discovery standard discussed in Section 1 and 4.}
+}
+
+@online{openai2024swarm,
+  author = {OpenAI},
+  title = {Swarm: An educational framework exploring multi-agent orchestration},
+  year = {2024},
+  url = {https://github.com/openai/swarm},
+  note={Cited regarding handoff functions and terminal exceptions.}
+}
+
+% --- BENCHMARKS & DATASETS ---
+
+@inproceedings{hendrycks2021apps,
+  title={Measuring Coding Challenge Competence With {APPS}},
+  author={Hendrycks, Dan and Basart, Steven and Kadavath, Saurav and Mazeika, Mantas and Arora, Akul and Guo, Ethan and Burns, Collin and Puranik, Samir and He, Horace and Song, Dawn and Steinhardt, Jacob},
+  booktitle={Proceedings of the 35th Conference on Neural Information Processing Systems (NeurIPS)},
+  year={2021}
+}
+
+@inproceedings{yang2024intercode,
+  title={{InterCode}: Standardizing and Benchmarking Interactive Coding with Execution Feedback},
+  author={Yang, John and Prabhakar, Akshara and Narasimhan, Karthik and Yao, Shunyu},
+  booktitle={Proceedings of the 37th Conference on Neural Information Processing Systems (NeurIPS)},
+  year={2023}
+}
+
+@inproceedings{jimenez2024swebench,
+  title={{SWE-bench}: Can Language Models Resolve Real-World {GitHub} Issues?},
+  author={Jimenez, Carlos E and Yang, John and Wettig, Alexander and Yao, Shunyu and Pei, Kexin and Press, Ofir and Narasimhan, Karthik},
+  booktitle={Proceedings of the Twelfth International Conference on Learning Representations (ICLR)},
+  year={2024}
+}
+
+@inproceedings{xie2024travelplanner,
+  title={{TravelPlanner}: A Benchmark for Real-World Planning with Language Agents},
+  author={Xie, Jian and Zhang, Kai and Chen, Jiangjie and Zhu, Tinghui and Rui, Kai and Zhu, Yuwei and Xiao, Yanghua and Zhang, Jian and Yang, Yu},
+  booktitle={Proceedings of the 41st International Conference on Machine Learning (ICML)},
+  year={2024}
+}
+
+@article{chen2021humaneval,
+  title={Evaluating Large Language Models Trained on Code},
+  author={Chen, Mark and Tworek, Jerry and Jun, Heewoo and Yuan, Qiming and Pinto, Henrique Pond{\'e} de Oliveira and Kaplan, Jared and Edwards, Harri and Burda, Yuri and Joseph, Nicholas and Brockman, Greg and others},
+  journal={arXiv preprint arXiv:2107.03374},
+  year={2021},
+  url={https://arxiv.org/abs/2107.03374}
+}
+
+@inproceedings{yu2018spider,
+  title={{Spider}: A Large-Scale Human-Labeled Dataset for Complex and Cross-Domain Semantic Parsing and Text-to-{SQL} Task},
+  author={Yu, Tao and Zhang, Rui and Yang, Kai and Yasunaga, Michihiro and Wang, Dongxu and Li, Zifan and Ma, James and Li, Irene and Yao, Qingning and Roman, Shanelle and others},
+  booktitle={Proceedings of the 2018 Conference on Empirical Methods in Natural Language Processing},
+  pages={3911--3921},
+  year={2018}
+}
+
+@article{qin2023toolbench,
+  title={{ToolLLM}: Facilitating Large Language Models to Master 16000+ Real-world {API}s},
+  author={Qin, Yujia and Liang, Shihao and Ye, Yining and Zhu, Kunlun and Yan, Lan and Lu, Yaxi and Lin, Yankai and Cong, Xin and Tang, Xiangru and Qian, Bill and others},
+  journal={arXiv preprint arXiv:2307.16789},
+  year={2023},
+  url={https://arxiv.org/abs/2307.16789}
+}
+
+% --- BENCHMARKS & RELIABILITY ---
+
+@article{liu2023agentbench,
+  title={{AgentBench}: A Comprehensive Benchmark to Evaluate {LLM}s as Agents},
+  author={Liu, Xiao and Yu, Hao and Zhang, Hanchen and Xu, Yifan and Lei, Xuanyu and Lai, Hanyu and Gu, Yu and Ding, Hangyuan and Men, Kaiwen and Yang, Kejuan and others},
+  journal={arXiv preprint arXiv:2308.03637},
+  url={https://arxiv.org/abs/2308.03688},
+  year={2023},
+  note={The baseline for your Section 4.2 evaluation.}
+}
+
+@article{ji2023hallucination,
+  title={Survey of Hallucination in Natural Language Generation},
+  author={Ji, Ziwei and Lee, Nayeon and Frieske, Rita and Yu, Tiezheng and Su, Dan and Xu, Yan and Ishii, Etsuko and Bang, Ye Jin and Madotto, Andrea and Fung, Pascale},
+  journal={ACM Computing Surveys},
+  volume={55},
+  number={12},
+  pages={1--38},
+  year={2023}
+}
+
+@article{madaan2023self,
+  title={Self-Refine: Iterative Refinement with Self-Feedback},
+  author={Madaan, Aman and Tandon, Niket and Gupta, Prakhar and Skilling, Skyler and Gao, Chengyuan and Biswal, Shrimai and Alon, Uri and Roberts, David and Yang, Jiarui and Meijer, Shashank and others},
+  journal={arXiv preprint arXiv:2303.17651},
+  year={2023},
+  note={Supports the idea of agents needing feedback loops to self-correct.}
+}
+
+% --- EMERGENT/LATENT COMMUNICATION (Section 5.2) ---
+
+@article{mordatch2018emergence,
+  title={Emergence of Grounded Compositional Language in Multi-Agent Populations},
+  author={Mordatch, Igor and Abbeel, Pieter},
+  journal={Proceedings of the AAAI Conference on Artificial Intelligence},
+  year={2018},
+  note={Relevant to the "Latent Space" counter-argument in Alternative Views.}
+}
+
+% rest scalability argument
+@inproceedings{reflectionsOnREST,
+author = {Fielding, Roy T. and Taylor, Richard N. and Erenkrantz, Justin R. and Gorlick, Michael M. and Whitehead, Jim and Khare, Rohit and Oreizy, Peyman},
+title = {Reflections on the REST architectural style and "principled design of the modern web architecture" (impact paper award)},
+year = {2017},
+isbn = {9781450351058},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/3106237.3121282},
+doi = {10.1145/3106237.3121282},
+booktitle = {Proceedings of the 2017 11th Joint Meeting on Foundations of Software Engineering},
+pages = {4–14},
+numpages = {11},
+keywords = {ARRESTED, COAST, CREST, REST, Representational State Transfer, WebDAV},
+location = {Paderborn, Germany},
+series = {ESEC/FSE 2017}
+}
+
+% complexity with state
+@misc{lbscalabilityachievingright,
+      title={LB Scalability: Achieving the Right Balance Between Being Stateful and Stateless}, 
+      author={Reuven Cohen and Matty Kadosh and Alan Lo and Qasem Sayah},
+      year={2020},
+      eprint={2010.13385},
+      archivePrefix={arXiv},
+      primaryClass={cs.NI},
+      url={https://arxiv.org/abs/2010.13385}, 
+}
+
+% latent comms 
+@misc{zou2025latentcollaborationmultiagentsystems,
+      title={Latent Collaboration in Multi-Agent Systems}, 
+      author={Jiaru Zou and Xiyuan Yang and Ruizhong Qiu and Gaotang Li and Katherine Tieu and Pan Lu and Ke Shen and Hanghang Tong and Yejin Choi and Jingrui He and James Zou and Mengdi Wang and Ling Yang},
+      year={2025},
+      eprint={2511.20639},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2511.20639}, 
+}
+
+@misc{zheng2025thoughtcommunicationmultiagentcollaboration,
+      title={Thought Communication in Multiagent Collaboration}, 
+      author={Yujia Zheng and Zhuokai Zhao and Zijian Li and Yaqi Xie and Mingze Gao and Lizhu Zhang and Kun Zhang},
+      year={2025},
+      eprint={2510.20733},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2510.20733}, 
+}
+
+%% Related Works
+@article{guo2024survey,
+  title={Large Language Model based Multi-Agent Systems: A Survey},
+  author={Guo, Taicheng and others},
+  journal={arXiv preprint arXiv:2402.01680},
+  year={2024}
+}
+
+@article{cemri2025failures,
+  title={Why Do Multi-Agent LLM Systems Fail?},
+  author={Cemri, Mert and others},
+  journal={arXiv preprint arXiv:2501.01234},
+  year={2025}
+}
+
+@article{du2025interlat,
+  title={Interlat: Inter-Agent Latent Space Communication},
+  author={Du, Yilun and others},
+  journal={arXiv preprint arXiv:2502.00321},
+  year={2025}
+}
+
+@article{tang2025delta,
+  title={Augmenting Multi-Agent Communication with State Delta Encoding},
+  author={Tang, Yujie and others},
+  journal={arXiv preprint arXiv:2501.04567},
+  year={2025}
+}
+
+@article{huang2025lsp,
+  title={On the Failure of Latent State Persistence in Transformers},
+  author={Huang, Yifan and others},
+  journal={arXiv preprint arXiv:2501.07891},
+  year={2025}
+}
+
+@article{wang2025memory,
+  title={Long-Term Dialogue Memory via Recursive Summarization},
+  author={Wang, Zhen and others},
+  journal={arXiv preprint arXiv:2502.01111},
+  year={2025}
+}
+
+@article{maharana2024locomo,
+  title={LOCOMO: Long Conversational Memory Benchmark},
+  author={Maharana, Adarsh and others},
+  journal={arXiv preprint arXiv:2402.09845},
+  year={2024}
+}
+
+@article{vuddanti2025paladin,
+  title={PALADIN: Self-Correcting LLM Agents for Tool Failures},
+  author={Vuddanti, Sandeep and others},
+  journal={arXiv preprint arXiv:2501.05678},
+  year={2025}
+}
+
+@article{kokane2024spectool,
+  title={SpecTool: Benchmarking Tool-Use Errors in Large Language Models},
+  author={Kokane, Aishwarya and others},
+  journal={arXiv preprint arXiv:2403.01987},
+  year={2024}
+}
+
+@article{schick2023toolformer,
+  title={Toolformer: Language Models Can Teach Themselves to Use Tools},
+  author={Schick, Timo and others},
+  journal={arXiv preprint arXiv:2302.04761},
+  year={2023}
+}
+
+@article{park2023generative,
+  title={Generative Agents: Interactive Simulacra of Human Behavior},
+  author={Park, Joon Sung and others},
+  journal={arXiv preprint arXiv:2304.03442},
+  year={2023}
+}
+
+@article{yao2023react,
+  title={ReAct: Synergizing Reasoning and Acting in Language Models},
+  author={Yao, Shunyu and others},
+  journal={arXiv preprint arXiv:2210.03629},
+  year={2023}
+}
+
+@article{valmeekam2023planfail,
+  title={Large Language Models Still Can't Plan},
+  author={Valmeekam, Karthik and others},
+  journal={arXiv preprint arXiv:2305.19452},
+  year={2023}
+}
+
+@article{qin2024tooluse,
+  title={On Faithful Tool Use in Large Language Models},
+  author={Qin, Yujia and others},
+  journal={arXiv preprint arXiv:2403.08629},
+  year={2024}
+}
+@article{ye2026agentcontracts,
+  title={Agent Contracts: A Formal Framework for Resource-Bounded Autonomous AI Systems},
+  author={Ye, Qing and Tan, Jing},
+  journal={arXiv preprint arXiv:2601.08815},
+  year={2026}
+}
+
+@article{wang2026contractbench,
+  title={{ContractBench}: Can {LLM} Agents Preserve Observation Contracts?},
+  author={Wang, Jicheng and He, Yifeng and Wang, Zili and Xing, Hanwen and De, Arkaprava and Chen, Hao},
+  journal={arXiv preprint arXiv:2605.17281},
+  year={2026}
+}
+
+@article{xia2026tracefix,
+  title={{TraceFix}: Repairing Agent Coordination Protocols with {TLA+} Counterexamples},
+  author={Xia, Shuren and Li, Qiwei and Ehsan, Taqiya and Ortiz, Jorge},
+  journal={arXiv preprint arXiv:2605.07935},
+  year={2026}
+}
+
+@article{dantas2026safellmagents,
+  title={Toward Safe {LLM} Agents: A Survey of Specification, Verification, and Enforcement},
+  author={Dantas, Pierre and Cordeiro, Lucas and Nowroozi, Ehsan and Norbert, Tihanyi},
+  journal={arXiv preprint arXiv:2608.14590},
+  year={2026}
+}
+
+@article{sah2026verifiertax,
+  title={The Verifier Tax},
+  author={Sah, Rohan and others},
+  journal={arXiv preprint arXiv:2603.19328},
+  year={2026}
+}

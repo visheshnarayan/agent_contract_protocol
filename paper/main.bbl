@@ -1,0 +1,197 @@
+\begin{thebibliography}{29}
+\providecommand{\natexlab}[1]{#1}
+
+\bibitem[{Cemri et~al.(2025)}]{cemri2025failures}
+Mert Cemri and 1 others. 2025.
+\newblock Why do multi-agent llm systems fail?
+\newblock \emph{arXiv preprint arXiv:2501.01234}.
+
+\bibitem[{Cohen et~al.(2020)Cohen, Kadosh, Lo, and
+  Sayah}]{lbscalabilityachievingright}
+Reuven Cohen, Matty Kadosh, Alan Lo, and Qasem Sayah. 2020.
+\newblock \href {https://arxiv.org/abs/2010.13385} {Lb scalability: Achieving
+  the right balance between being stateful and stateless}.
+\newblock \emph{Preprint}, arXiv:2010.13385.
+
+\bibitem[{Du et~al.(2025)}]{du2025interlat}
+Yilun Du and 1 others. 2025.
+\newblock Interlat: Inter-agent latent space communication.
+\newblock \emph{arXiv preprint arXiv:2502.00321}.
+
+\bibitem[{Fielding et~al.(2017)Fielding, Taylor, Erenkrantz, Gorlick,
+  Whitehead, Khare, and Oreizy}]{reflectionsOnREST}
+Roy~T. Fielding, Richard~N. Taylor, Justin~R. Erenkrantz, Michael~M. Gorlick,
+  Jim Whitehead, Rohit Khare, and Peyman Oreizy. 2017.
+\newblock \href {https://doi.org/10.1145/3106237.3121282} {Reflections on the
+  rest architectural style and "principled design of the modern web
+  architecture" (impact paper award)}.
+\newblock In \emph{Proceedings of the 2017 11th Joint Meeting on Foundations of
+  Software Engineering}, ESEC/FSE 2017, page 4–14, New York, NY, USA.
+  Association for Computing Machinery.
+
+\bibitem[{Google(2024)}]{google2024a2a}
+Google. 2024.
+\newblock \href {https://arxiv.org/abs/2504.16902} {Agent-to-agent ({A2A})
+  communication standard}.
+\newblock Stateless discovery standard discussed in Section 1 and 4.
+
+\bibitem[{Guo et~al.(2024)}]{guo2024survey}
+Taicheng Guo and 1 others. 2024.
+\newblock Large language model based multi-agent systems: A survey.
+\newblock \emph{arXiv preprint arXiv:2402.01680}.
+
+\bibitem[{Hendrycks et~al.(2021)Hendrycks, Basart, Kadavath, Mazeika, Arora,
+  Guo, Burns, Puranik, He, Song, and Steinhardt}]{hendrycks2021apps}
+Dan Hendrycks, Steven Basart, Saurav Kadavath, Mantas Mazeika, Akul Arora,
+  Ethan Guo, Collin Burns, Samir Puranik, Horace He, Dawn Song, and Jacob
+  Steinhardt. 2021.
+\newblock Measuring coding challenge competence with {APPS}.
+\newblock In \emph{Proceedings of the 35th Conference on Neural Information
+  Processing Systems (NeurIPS)}.
+
+\bibitem[{Hou et~al.(2025)Hou, Zhao, Wang, and Wang}]{mcp}
+Xinyi Hou, Yanjie Zhao, Shenao Wang, and Haoyu Wang. 2025.
+\newblock \href {https://arxiv.org/abs/2503.23278} {Model context protocol
+  (mcp): Landscape, security threats, and future research directions}.
+\newblock \emph{Preprint}, arXiv:2503.23278.
+
+\bibitem[{Huang et~al.(2025)}]{huang2025lsp}
+Yifan Huang and 1 others. 2025.
+\newblock On the failure of latent state persistence in transformers.
+\newblock \emph{arXiv preprint arXiv:2501.07891}.
+
+\bibitem[{IANA(2025)}]{http_codes}
+IANA. 2025.
+\newblock \href
+  {https://www.iana.org/assignments/http-status-codes/http-status-codes.xhtml}
+  {Hypertext transfer protocol (http) status code registry}.
+
+\bibitem[{Jimenez et~al.(2024)Jimenez, Yang, Wettig, Yao, Pei, Press, and
+  Narasimhan}]{jimenez2024swebench}
+Carlos~E Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir
+  Press, and Karthik Narasimhan. 2024.
+\newblock {SWE-bench}: Can language models resolve real-world {GitHub} issues?
+\newblock In \emph{Proceedings of the Twelfth International Conference on
+  Learning Representations (ICLR)}.
+
+\bibitem[{Kokane et~al.(2024)}]{kokane2024spectool}
+Aishwarya Kokane and 1 others. 2024.
+\newblock Spectool: Benchmarking tool-use errors in large language models.
+\newblock \emph{arXiv preprint arXiv:2403.01987}.
+
+\bibitem[{Liu et~al.(2023)Liu, Yu, Zhang, Xu, Lei, Lai, Gu, Ding, Men, Yang
+  et~al.}]{liu2023agentbench}
+Xiao Liu, Hao Yu, Hanchen Zhang, Yifan Xu, Xuanyu Lei, Hanyu Lai, Yu~Gu,
+  Hangyuan Ding, Kaiwen Men, Kejuan Yang, and 1 others. 2023.
+\newblock \href {https://arxiv.org/abs/2308.03688} {{AgentBench}: A
+  comprehensive benchmark to evaluate {LLM}s as agents}.
+\newblock \emph{arXiv preprint arXiv:2308.03637}.
+\newblock The baseline for your Section 4.2 evaluation.
+
+\bibitem[{Madaan et~al.(2023)Madaan, Tandon, Gupta, Skilling, Gao, Biswal,
+  Alon, Roberts, Yang, Meijer et~al.}]{madaan2023self}
+Aman Madaan, Niket Tandon, Prakhar Gupta, Skyler Skilling, Chengyuan Gao,
+  Shrimai Biswal, Uri Alon, David Roberts, Jiarui Yang, Shashank Meijer, and 1
+  others. 2023.
+\newblock Self-refine: Iterative refinement with self-feedback.
+\newblock \emph{arXiv preprint arXiv:2303.17651}.
+\newblock Supports the idea of agents needing feedback loops to self-correct.
+
+\bibitem[{Maharana et~al.(2024)}]{maharana2024locomo}
+Adarsh Maharana and 1 others. 2024.
+\newblock Locomo: Long conversational memory benchmark.
+\newblock \emph{arXiv preprint arXiv:2402.09845}.
+
+\bibitem[{OpenAI(2024)}]{openai2024swarm}
+OpenAI. 2024.
+\newblock \href {https://github.com/openai/swarm} {Swarm: An educational
+  framework exploring multi-agent orchestration}.
+\newblock Cited regarding handoff functions and terminal exceptions.
+
+\bibitem[{Qin et~al.(2024)}]{qin2024tooluse}
+Yujia Qin and 1 others. 2024.
+\newblock On faithful tool use in large language models.
+\newblock \emph{arXiv preprint arXiv:2403.08629}.
+
+\bibitem[{Schick et~al.(2023)}]{schick2023toolformer}
+Timo Schick and 1 others. 2023.
+\newblock Toolformer: Language models can teach themselves to use tools.
+\newblock \emph{arXiv preprint arXiv:2302.04761}.
+
+\bibitem[{Tang et~al.(2025)}]{tang2025delta}
+Yujie Tang and 1 others. 2025.
+\newblock Augmenting multi-agent communication with state delta encoding.
+\newblock \emph{arXiv preprint arXiv:2501.04567}.
+
+\bibitem[{Valmeekam et~al.(2023)}]{valmeekam2023planfail}
+Karthik Valmeekam and 1 others. 2023.
+\newblock Large language models still can't plan.
+\newblock \emph{arXiv preprint arXiv:2305.19452}.
+
+\bibitem[{Vuddanti et~al.(2025)}]{vuddanti2025paladin}
+Sandeep Vuddanti and 1 others. 2025.
+\newblock Paladin: Self-correcting llm agents for tool failures.
+\newblock \emph{arXiv preprint arXiv:2501.05678}.
+
+\bibitem[{Wang et~al.(2025)}]{wang2025memory}
+Zhen Wang and 1 others. 2025.
+\newblock Long-term dialogue memory via recursive summarization.
+\newblock \emph{arXiv preprint arXiv:2502.01111}.
+
+\bibitem[{Wu et~al.(2023)Wu, Bansal, Zhang, Wu, Li, Zhu, Li, Zhang, Rowe,
+  Bennett et~al.}]{wu2023autogen}
+Qingyun Wu, Gagan Bansal, Jieyu Zhang, Yiran Wu, Beibin Li, Erkang Zhu, Chuwei
+  Li, Li~Zhang, Michael Rowe, Ahmed~Hassan Bennett, and 1 others. 2023.
+\newblock \href {https://arxiv.org/abs/2308.08155} {{AutoGen}: Enabling
+  next-gen {LLM} applications via multi-agent conversation framework}.
+\newblock \emph{arXiv preprint arXiv:2308.08155}.
+
+\bibitem[{Xie et~al.(2024)Xie, Zhang, Chen, Zhu, Rui, Zhu, Xiao, Zhang, and
+  Yang}]{xie2024travelplanner}
+Jian Xie, Kai Zhang, Jiangjie Chen, Tinghui Zhu, Kai Rui, Yuwei Zhu, Yanghua
+  Xiao, Jian Zhang, and Yu~Yang. 2024.
+\newblock {TravelPlanner}: A benchmark for real-world planning with language
+  agents.
+\newblock In \emph{Proceedings of the 41st International Conference on Machine
+  Learning (ICML)}.
+
+\bibitem[{Yang et~al.(2023)Yang, Prabhakar, Narasimhan, and
+  Yao}]{yang2024intercode}
+John Yang, Akshara Prabhakar, Karthik Narasimhan, and Shunyu Yao. 2023.
+\newblock {InterCode}: Standardizing and benchmarking interactive coding with
+  execution feedback.
+\newblock In \emph{Proceedings of the 37th Conference on Neural Information
+  Processing Systems (NeurIPS)}.
+
+\bibitem[{Yao et~al.(2023)}]{yao2023react}
+Shunyu Yao and 1 others. 2023.
+\newblock React: Synergizing reasoning and acting in language models.
+\newblock \emph{arXiv preprint arXiv:2210.03629}.
+
+\bibitem[{Yu et~al.(2018)Yu, Zhang, Yang, Yasunaga, Wang, Li, Ma, Li, Yao,
+  Roman et~al.}]{yu2018spider}
+Tao Yu, Rui Zhang, Kai Yang, Michihiro Yasunaga, Dongxu Wang, Zifan Li, James
+  Ma, Irene Li, Qingning Yao, Shanelle Roman, and 1 others. 2018.
+\newblock {Spider}: A large-scale human-labeled dataset for complex and
+  cross-domain semantic parsing and text-to-{SQL} task.
+\newblock In \emph{Proceedings of the 2018 Conference on Empirical Methods in
+  Natural Language Processing}, pages 3911--3921.
+
+\bibitem[{Zheng et~al.(2025)Zheng, Zhao, Li, Xie, Gao, Zhang, and
+  Zhang}]{zheng2025thoughtcommunicationmultiagentcollaboration}
+Yujia Zheng, Zhuokai Zhao, Zijian Li, Yaqi Xie, Mingze Gao, Lizhu Zhang, and
+  Kun Zhang. 2025.
+\newblock \href {https://arxiv.org/abs/2510.20733} {Thought communication in
+  multiagent collaboration}.
+\newblock \emph{Preprint}, arXiv:2510.20733.
+
+\bibitem[{Zou et~al.(2025)Zou, Yang, Qiu, Li, Tieu, Lu, Shen, Tong, Choi, He,
+  Zou, Wang, and Yang}]{zou2025latentcollaborationmultiagentsystems}
+Jiaru Zou, Xiyuan Yang, Ruizhong Qiu, Gaotang Li, Katherine Tieu, Pan Lu,
+  Ke~Shen, Hanghang Tong, Yejin Choi, Jingrui He, James Zou, Mengdi Wang, and
+  Ling Yang. 2025.
+\newblock \href {https://arxiv.org/abs/2511.20639} {Latent collaboration in
+  multi-agent systems}.
+\newblock \emph{Preprint}, arXiv:2511.20639.
+
+\end{thebibliography}

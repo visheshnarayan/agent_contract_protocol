@@ -1,0 +1,848 @@
+\documentclass{article}
+
+% arXiv preprint template (kourgeorge/arxiv-style)
+\usepackage{arxiv}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{natbib}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{authblk}
+
+% Additional packages
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{subcaption}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage[most]{tcolorbox}
+
+\renewcommand{\headeright}{Preprint}
+\renewcommand{\undertitle}{Preprint}
+
+\title{Reliability Must Be a Protocol-Level Requirement of the Agentic Web}
+
+\author[1]{Vishesh Narayan}
+\author[1]{Faizan Wajid}
+\author[1]{Ashok Agarwala}
+\affil[1]{University of Maryland, College Park}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Reliability is a core but currently unsatisfied requirement of the Agentic Web, the emerging ecosystem of LLM-powered agents coordinating via standardized APIs such as MCP and A2A. Prevailing agent communication protocols adopt stateless, request-response interaction models that cannot prevent false commitments: cases where an agent confidently commits an incorrect answer after receiving a semantically corrupted tool response that passes transport-layer validation intact. Because such corruption is invisible to the protocol, output verification is required independently of model intelligence. To examine whether a session-layer design can address this gap, we implement the Agent Contract Protocol (ACP), a proof-of-concept protocol built on three primitives: persistent context handles, structured error signaling, and deterministic task bounds. We evaluate ACP against MCP across four published benchmarks---APPS (code generation), InterCode-Spider (multi-turn SQL), SWE-bench Verified (software engineering), and TravelPlanner (constrained planning)---under controlled semantic noise injection at the tool-output level. Across all benchmarks and noise levels ($\varepsilon \in \{0.0\text{--}0.6\}$), ACP achieves an FCR of 0.000: no committed output fails the execution oracle. MCP, lacking protocol-level verification, achieves FCR of 0.27--1.00 depending on task difficulty, even at zero injected noise. These results hold across three model families---OpenAI (GPT-4o-mini), Anthropic (Claude Haiku 4.5), and Google (Gemini 2.5 Flash)---confirming that the reliability gap is structural, not capability-dependent. More capable models achieve higher task completion rates under ACP, demonstrating that the protocol channels capability rather than suppressing it.
+\end{abstract}
+
+% =========================================
+% SECTION 1: INTRODUCTION
+% =========================================
+\section{Introduction}
+\label{sec:intro}
+
+
+Contemporary workflows have shifted from large language model (LLM) single-shot inference to Multi-Agent Systems (MAS), coordinated via stateless, discovery-based protocols. Protocols like the Model Context Protocol (MCP) \citep{mcp} and Agent-to-Agent (A2A) \citep{google2024a2a} work by publishing capabilities and exchanging single-shot requests, treating agent calls independently with no protocol-level guarantees and memory. 
+
+These protocols, where agents publish capabilities and exchange single-shot requests (exemplified by the Model Context Protocol (MCP) \citep{mcp} and Google's Agent-to-Agent (A2A) \citep{google2024a2a}), treat each agent call as an independent transaction with no protocol-level memory of prior steps.
+
+This paper demonstrates that stateless protocols embed a structural reliability gap into agentic pipelines, making it imperative to treat reliability as a protocol requirement rather than an intrinsic model property. Lacking session-aware state, standard request-response protocols are blind to semantic noise, rendering them unable to prevent false commitments---cases where an agent accepts a corrupted tool response and executes an irreversible, erroneous generation. We define a \textit{false commitment} as a session where the protocol accepts and commits an agent's output despite its failure to pass an execution-level oracle. This failure mode is distinct from transport errors or schema validation failures, arising when a tool response is syntactically valid and passes schema checks but is semantically wrong with respect to the task. Under a stateless protocol, the agent receives the corrupted tool response, incorporates it into its answer, and commits; the protocol has no mechanism to intercept the output before commitment. This failure mode persists regardless of model capability, because the corruption passes transport-layer validation intact and is invisible to the protocol.
+
+\paragraph{The Agentic Web.}
+We define the Agentic Web as a multi-domain distributed system in which the primary unit of exchange is not data but \textit{delegated intent}: autonomous agents coordinating, negotiating, and executing tasks on behalf of users and other agents across organizational boundaries. Unlike the ``Web of Documents'' (resource retrieval) or the microservice web (idempotent API calls), the Agentic Web is characterized by long-lived, stateful, cross-agent interactions where correctness emerges from iterative refinement rather than single-request semantics.
+
+A common response is that multi-turn LLM systems already maintain context through accumulated chat history, making them effectively stateful at the application level. This conflates two distinct notions of state. Application-level context, maintained in a prompt window, records what has been said; it does not enforce what the protocol will accept as a valid committed output. A model can reason from history but cannot retroactively intercept a semantically wrong tool result that the protocol has already passed through. Protocol-level session state provides verification at the interaction boundary, independently of what the model knows or reasons about.
+
+A second response is that as models become more capable, they will eventually self-correct without protocol changes. This does not resolve the structural problem: a tool response that is syntactically valid but semantically wrong is invisible to the model at commit time unless the protocol enforces an execution oracle. Intelligence can improve the quality of outputs a model generates; it cannot inspect and reject corrupted inputs from external tools that the protocol treats as valid. These are categorically different failure modes.
+
+To make this argument concrete, we implement the Agent Contract Protocol (ACP), a proof-of-concept session layer, and evaluate it against MCP across benchmark scenarios. ACP is not the contribution of this paper; it is a vehicle for showing that a session-layer design can eliminate false commitments where a stateless protocol cannot.
+
+Our results demonstrate that reliability, not just communication, is the fundamental systems requirement for multi-agent systems and multi-step agent workflows. Agent interaction must be modeled as a stateful, session-oriented process with protocol-level guarantees for continuity, error recovery, and transactional integrity. We use ACP as a concrete example to illustrate this design principle; the central claim is broader: without a dedicated session layer, agentic systems will remain brittle regardless of orchestration or prompting strategies.
+
+Throughout, we use \textit{reliability} to mean the protocol-level guarantee that a multi-step agent task either completes correctly or fails in a recoverable, well-defined manner. \textit{Robustness}, by contrast, refers to a system's behavior under stress; reliability is one property a robust system exhibits.
+
+% =========================================
+% SECTION 2: RELATED WORK
+% =========================================
+\section{Related Work}
+\label{sec:related}
+
+Recent work on LLM-based multi-agent systems has focused on orchestration frameworks and strategies for coordinating agent interaction. Systems such as AutoGen \citep{wu2023autogen}, OpenAI Swarm \citep{openai2024swarm}, and the A2A protocol \citep{google2024a2a} enable agents to delegate tasks and exchange structured messages, typically over stateless transports.
+
+Effective LLM agents require structured interaction over multiple reasoning and action steps rather than single-shot inference. ReAct \citep{yao2023react} shows that interleaving reasoning and acting enables agents to decompose tasks into sequential tool calls, implicitly introducing stateful execution traces rather than isolated responses.
+
+Surveys of LLM multi-agent systems treat communication and coordination as central challenges but largely assume request-response patterns inherited from microservice architectures \citep{guo2024survey}. Empirical studies show that these systems remain fragile: multi-agent frameworks exhibit failure modes including misaligned task interpretation, premature termination, and tool-call errors, often achieving only marginal improvements over single-agent baselines \citep{cemri2025failures}. Current agent frameworks lack mechanisms for preserving execution context or recovering from intermediate failures. Toolformer \citep{schick2023toolformer} shows that models can learn to invoke external tools but also exposes how brittle tool usage is without explicit supervision or recovery mechanisms.
+
+Recent work also explores richer communication channels between agents, including latent-space or hybrid symbolic-latent protocols that transmit internal model states rather than plain text \citep{du2025interlat,tang2025delta}. These approaches improve bandwidth and reduce ambiguity but do not address reliability at the protocol level and rely on a rigid set of model assumptions.
+
+Other work has examined long-term conversational memory and tool-use robustness, showing that LLMs struggle to maintain consistent state across long trajectories and frequently fail silently when tool calls break \citep{huang2025lsp,wang2025memory,maharana2024locomo,valmeekam2023planfail}. Benchmarks of tool-use and failure recovery show that prompt-based context reconstruction is insufficient for ensuring correctness over multi-step workflows \citep{vuddanti2025paladin,kokane2024spectool}. Studies of faithful tool use show that agents often hallucinate successful actions or misuse APIs without explicit validation \citep{qin2024tooluse}. Taken together, this work establishes that agentic systems fail in ways that prompt engineering and model scaling do not address. The missing piece is not a smarter model but a protocol that enforces correctness at the interaction boundary, independently of the model's internal reasoning.
+
+\subsection{Reliability in Multi-Agent LLM Systems}
+\label{sec:nlp-relevance}
+
+The core arguments of this paper concern protocol design, but the implications bear directly on NLP research priorities. We identify four reasons why reliable agentic protocols are a language technology problem, not solely an engineering one.
+
+\textbf{Evaluation gap.} Most agent benchmarks, including AgentBench \citep{liu2023agentbench}, GAIA, and WebArena, score single-trajectory task completion. They do not measure \textit{recovery from failure mid-trajectory}. This opens a new evaluation axis: how well does a system detect, signal, and recover from mid-task failures?
+
+\textbf{Capability vs.\ infrastructure confound.} When a multi-agent system fails, current methodology cannot distinguish ``the model lacks capability'' from ``the protocol discarded the state needed to recover.'' Without protocol-level guarantees, every model evaluation conflates these two causes.
+
+\textbf{Learning objectives.} Once protocol-level state and structured error signals exist, agents can be trained on \textit{recovery trajectories}, sequences in which a failure is detected, diagnosed, and corrected within a session. This training regime is invisible under stateless protocols because the state needed to construct recovery examples does not survive failures.
+
+\textbf{Reproducibility.} Stateful protocols make agent execution traces reproducible across runs in ways stateless logs cannot, since the session state provides an auditable record of what each party committed and when. This addresses a known reproducibility problem in agent-systems research \citep{cemri2025failures}.
+
+% =========================================
+% SECTION 3: METHODOLOGY
+% =========================================
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Problem: False Commitments in Stateless Protocols}
+\label{sec:limitations}
+
+Current agentic protocols (MCP, A2A) treat agents as enhanced microservices exchanging idempotent, fire-and-forget requests. This conflates \textit{resource state} (what microservices manage) with \textit{reasoning state} (the evolving intent, partial commitments, and refinement history that determine whether a multi-turn task converges). We identify three structural limitations.
+
+\paragraph{Application-level context is not protocol-level state.}
+\label{sec:false-commitment}
+Multi-turn LLM systems accumulate chat history in the prompt, providing de facto statefulness. However, application-level context records interaction history for the model to reason from; it does not enforce what the protocol accepts as a valid committed output. When a tool returns a syntactically valid but semantically incorrect result, the chat history records the exchange faithfully while nothing in the protocol catches the false commitment. Application-level state is also fragile (lost on crash), unstandardized (every framework stores it differently), and invisible across organizational boundaries. Protocol-level state, tracked via explicit session handles and maintained across multi-turn interactions, shifts reliability guarantees from individual model capabilities to the broader system architecture.
+
+\paragraph{Model capability does not eliminate false commitments.}
+\label{sec:smarter-models}
+A more capable model receiving a corrupted tool response will produce a more coherent but equally wrong answer, because the corruption is in the input, not the reasoning. Three failure classes persist regardless of capability: (1)~\textit{irreversible external actions}---a model cannot roll back a database write or retract a dispatched order; (2)~\textit{distributed coordination}---when agent A fails mid-task, agent B cannot reconstruct the recovery path from A's last output alone; (3)~\textit{verification}---delegating output verification to the model that produced the output is circular. Our cross-model results (\S\ref{sec:results}) confirm this empirically: MCP's FCR is 0.27--0.47 across all three model families at $\varepsilon=0.4$, regardless of capability.
+
+\paragraph{Statelessness breaks transactional integrity.}
+In multi-step workflows, a user intent requires a sequence of interdependent actions. A stateless protocol views each step as an isolated event; if the workflow is interrupted mid-sequence, the system is left in an inconsistent state with no mechanism for rollback or resume. A session layer binds these steps into a single transaction with protocol-enforced recovery.
+
+\subsection{Design Principles for Reliable Agentic Protocols}
+\label{sec:principles}
+
+Given the structural limitations identified in \S\ref{sec:limitations}, any viable session-layer solution, regardless of implementation, must satisfy the following properties. We use ACP as a running illustration, but the principles are protocol-agnostic. Although our running examples use a client-server framing for clarity, the principles apply equally to peer-to-peer agent topologies; the session abstraction is symmetric.
+
+\paragraph{Principle 1: Persistent Context Handles.}
+Any session-layer solution must make shared state explicit and addressable at the protocol level. Application-level context windows are insufficient because they are local to the agent and not shared across the protocol boundary. The protocol must establish a session identifier during a handshake phase, a shared handle allowing both parties to reference a consistent, externalized execution context that includes schema definitions, contract terms, and interaction history relevant to verification. TCP preserves the byte stream; it does not preserve which subgoal an agent was pursuing when the connection dropped. Persistent context handles fill this gap.
+\textit{ACP implements this via a \texttt{HELLO} handshake establishing a \texttt{SessionID}. If the connection drops, the agent reconnects and resumes from the last protocol-managed checkpoint rather than restarting from scratch.}
+
+\paragraph{Principle 2: Structured Error Signaling.}
+A session layer must distinguish transport failures from semantic failures and must communicate the latter in a form that enables in-session correction rather than workflow restart. The protocol must define a structured, machine-interpretable error primitive that includes failure type and corrective context. Generic HTTP status codes \citep{http_codes} are insufficient because they carry no semantic information about what the agent should do next.
+\textit{ACP returns an \texttt{ERROR\_OBJECT} within the active session when output verification fails. The agent receives typed failure metadata (e.g., \texttt{SchemaMismatch}, \texttt{OracleFail}) and generates a corrected response within the same session context.}
+
+\paragraph{Principle 3: Deterministic Task Bounds.}
+To safeguard agentic workflows against irreversible side effects, the communication protocol must establish explicit boundaries for verifying execution correctness prior to output commitment. This mechanism secures the external caller-responder interface without restricting the agent's internal reasoning traces or local API usage. This design acknowledges that while traditional two-phase commits enforce atomic data transitions, they cannot safeguard the semantic integrity of a multi-turn reasoning trajectory. Deterministic task bounds bridge this gap by applying transactional safety to agentic inference. Operationally, ACP monitors sessions between \texttt{BEGIN\_TASK} and \texttt{END\_TASK}, routes oracle-failed outputs into structured error feedback loops, and releases a response only upon verified success.
+
+\paragraph{Interoperability with Existing Frameworks.}
+The session-layer principles above are not intended to replace existing agent frameworks but to provide a standardized layer those frameworks can adopt. ACP-style stateful session management is deployable as a thin proxy around stateless MCP or A2A endpoints, incrementally introducing reliability guarantees without requiring protocol replacement. To make the architectural principles concrete, Appendix~\ref{app:architecture} describes one possible realization based on a Central Contract Store and a contract-negotiation lifecycle.
+
+\subsection{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Datasets.}
+We evaluate on four published benchmarks spanning distinct task domains:
+\begin{itemize}[nosep]
+    \item \textbf{APPS} \citep{hendrycks2021apps}: competitive programming problems with unit-test oracles (introductory, interview, and competition difficulty tiers).
+    \item \textbf{InterCode-Spider} \citep{yang2024intercode}: multi-turn text-to-SQL over the Spider corpus \citep{yu2018spider}, where the agent iteratively refines SQL queries against a live database with execution feedback.
+    \item \textbf{SWE-bench Verified} \citep{jimenez2024swebench}: real-world GitHub issue resolution requiring multi-file code patches verified by repository-specific test suites.
+    \item \textbf{TravelPlanner} \citep{xie2024travelplanner}: constrained multi-phase travel planning requiring satisfaction of hard constraints (budget, time windows, transportation availability) verified by a constraint checker.
+\end{itemize}
+
+\paragraph{Noise injection methodology.}
+We inject \textit{semantic corruption} at the tool-output level: after the responding agent produces an output but before the requesting agent (or MCP's validator) evaluates it, a noise injector may corrupt the output with probability $\varepsilon \in \{0.0, 0.2, 0.4, 0.6\}$. Semantic corruption produces structurally valid outputs with plausible but incorrect content: off-by-one errors and negated boolean returns in code, flipped comparison operators and wrong aggregations in SQL, and swapped constraint orderings in planning tasks. Crucially, this corruption passes MCP's structural validation (field-presence checks) but fails ACP's execution oracle (unit tests, SQL execution, constraint satisfaction). The noise injector fires at most once per session (per-session cap), ensuring both protocols face the same number of corruption events regardless of how many internal retries each performs. Seed determinism is enforced via $\text{seed} = 42 + \text{trial} + \text{hash}(\text{scenario})$.
+
+\paragraph{Execution Oracles.}
+
+We evaluate behavioral correctness using protocol-agnostic execution oracles acting as deterministic developer-written test suites (\textit{what} correct output looks like, not \textit{how} to generate it). These oracles serve a dual role: as ACP's runtime verifier before output commitment, and as a symmetric post-hoc evaluator for both protocols:
+\begin{itemize}
+    \item \textbf{APPS \& SWE-bench:} Compiles and executes code against unit tests.
+    \item \textbf{InterCode-Spider:} Executes queries on live databases, verifying output row set-intersection against ground-truth tables (allowing semantic equivalence).
+    \item \textbf{TravelPlanner:} Checks programmatic hard-constraint satisfaction (e.g., budget, feasibility) independent of plan structure.
+\end{itemize}
+
+\paragraph{Fairness invariants.}
+Both protocols receive identical corrupted inputs from the same noise injector instance per trial. Both use the same underlying model with the same prompt templates and temperature settings. The same oracle evaluates both protocols' outputs. The only difference is whether the protocol invokes the oracle \textit{before commitment} (ACP) or whether we apply it \textit{post hoc for measurement only} (MCP).
+
+\paragraph{Models.}
+We evaluate across three model families spanning distinct capability tiers and providers: \texttt{gpt-4o-mini} (OpenAI), \texttt{claude-haiku-4-5} (Anthropic), and \texttt{gemini-2.5-flash} (Google). This cross-provider design tests whether ACP's guarantees are model-invariant or depend on provider-specific behaviors.
+
+\paragraph{Metrics.}
+We report four metrics:
+\begin{itemize}[nosep]
+    \item \textbf{FCR} (False Commitment Rate): fraction of committed outputs that fail the execution oracle, i.e., $\text{FP} / (\text{FP} + \text{TP})$. Here TP = correct commit, FP = false commit, TN = correct abort, FN = incorrect abort. This is the primary reliability metric.
+    \item \textbf{TCR} (Total Correct Rate): fraction of all sessions that produce a correct committed output, i.e., $\text{TP} / N$.
+    \item \textbf{Commit Rate}: fraction of sessions that commit any output (correct or not).
+    \item \textbf{Token Cost}: mean tokens consumed per session, and effective tokens per correct commit.
+\end{itemize}
+
+\paragraph{Hyperparameters.}
+Table~\ref{tab:hyperparams} lists the protocol and model hyperparameters held constant across all experiments. All parameters are fixed before experimentation; no per-benchmark tuning is performed.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Hyperparameter settings for all experiments.}
+\label{tab:hyperparams}
+\begin{tabular}{p{0.47\textwidth}p{0.47\textwidth}}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+LLM temperature & 0.3 \\
+Max output tokens & 2{,}048 \\
+Max retries & 3 \\
+Max negotiation rounds & 3 \\
+Noise injection & Semantic corruption at tool-output level \\
+Per-session noise cap & 1 event per session \\
+Trials/cell (InterCode) & 6 per $\varepsilon$/model \\
+Trials/cell (sweep) & 10 per $\varepsilon$/protocol \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =========================================
+% SECTION 4: RESULTS
+% =========================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Cross-Model Reliability}
+\label{sec:cross-model}
+
+To test whether ACP's reliability depends on a specific model family, we run the full InterCode-Spider evaluation across three providers: OpenAI (\texttt{gpt-4o-mini}, 480 trials), Anthropic (\texttt{claude-haiku-4-5}, 480 trials), and Google (\texttt{gemini-2.5-flash}, 480 trials). Table~\ref{tab:cross_model} reports results at $\varepsilon = 0.4$.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Cross-model comparison on InterCode-Spider SQL at $\varepsilon = 0.4$. ACP achieves FCR\,=\,0.000 across all three model families. MCP FCR is consistently high regardless of model capability. More capable models (Claude Haiku 4.5) achieve \textit{higher} TCR under ACP, showing the protocol channels capability rather than suppressing it.}
+\label{tab:cross_model}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{ACP FCR}$\downarrow$ & \textbf{MCP FCR}$\downarrow$ & \textbf{ACP TCR}$\uparrow$ & \textbf{MCP TCR}$\uparrow$ \\
+\midrule
+\texttt{gpt-4o-mini} & \textbf{0.000} & 0.392 & 0.083 & 0.608 \\
+\texttt{claude-haiku-4-5} & \textbf{0.000} & 0.400 & 0.900 & 0.600 \\
+\texttt{gemini-2.5-flash} & \textbf{0.000} & 0.267 & 0.700 & 0.733 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Three observations emerge. First, ACP FCR\,=\,0.000 is \textbf{model-invariant}: it holds identically across OpenAI, Anthropic, and Google models because FCR is enforced by the execution oracle, not by model capability. Second, MCP FCR is consistently high (0.27--0.40) regardless of the underlying model, confirming that the reliability gap is structural. Third, more capable models achieve \textit{higher} TCR under ACP: Claude Haiku 4.5 achieves TCR\,=\,0.900 (vs.\ 0.083 for GPT-4o-mini) while maintaining zero false positives. \textbf{The protocol does not suppress model capability---it channels it toward verified outputs.} Figure~\ref{fig:cross_model_fpr} visualizes the cross-model FCR comparison.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/cross_model_fpr.pdf}
+\caption{Cross-model FCR comparison on InterCode-Spider SQL at $\varepsilon = 0.4$ (1,440 trials: 480 per model). ACP achieves FCR\,=\,0.000 across all three model families; MCP FCR ranges from 0.267 to 0.400 regardless of model capability.}
+\label{fig:cross_model_fpr}
+\end{figure}
+
+\subsection{Baseline Comparison}
+\label{sec:ablations}
+
+To isolate which components of ACP's design contribute to its reliability advantage, we evaluate two baselines and two ablations:
+
+\paragraph{Baselines.}
+\begin{enumerate}[nosep]
+    \item \textbf{MCP (stateless)}: The standard stateless baseline. No verification, no retry.
+    \item \textbf{Self-Refine} \citep{madaan2023self}: The model generates output, critiques its own output in a separate LLM call, and revises based on self-feedback (up to 3 rounds), always commiting without any external oracle. This tests whether self-critique can substitute for protocol-level verification.
+    \item \textbf{LLM-as-Judge + Retry}: The model generates output; a separate LLM call evaluates correctness and provides structured feedback. On rejection, the model retries with judge feedback (up to 3 retries). This represents the pattern used by most LangChain/LangGraph retry harnesses.
+    \item \textbf{MCP + oracle + retry}: MCP augmented with the same execution oracle used by ACP. On failure, the agent retries with a fresh prompt (no session history). This isolates whether the advantage is the oracle alone or \textit{stateful} error recovery.
+\end{enumerate}
+
+\paragraph{Ablations.}
+\begin{enumerate}[nosep]
+    \item \textbf{ACP $-$ typed errors}: ACP with the execution oracle intact but error responses replaced by generic ``output incorrect, please retry'' messages without typed error codes, field-level feedback, or correction hints. This isolates the contribution of structured error signaling (Principle 2).
+    \item \textbf{ACP $-$ oracle (schema-only)}: ACP with schema validation only where we only check that required fields are present and correctly typed. No execution oracle is present, testing whether structural validation alone is sufficient or whether semantic verification is necessary.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Baseline and ablation comparison on InterCode-Spider SQL ($\varepsilon = 0.4$, \texttt{claude-haiku-4-5} for Self-Refine/LLM-Judge; \texttt{gpt-4o-mini} for ablations at $\varepsilon = 0.2$). Only methods with deterministic oracle verification achieve FCR\,=\,0.000. Self-critique and LLM-judge reduce but do not eliminate false positives.}
+\label{tab:ablation}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Configuration} & \textbf{FCR}$\downarrow$ & \textbf{TCR}$\uparrow$ & \textbf{Tokens} \\
+\midrule
+\multicolumn{4}{l}{\textit{Framework baselines (Claude Haiku, $\varepsilon = 0.4$)}} \\
+MCP (stateless) & 0.400 & 0.600 & 838 \\
+Self-Refine & 0.100 & 0.900 & 2{,}450 \\
+LLM-as-Judge + Retry & 0.167 & 0.833 & 3{,}172 \\
+\midrule
+\multicolumn{4}{l}{\textit{Protocol ablations (gpt-4o-mini, $\varepsilon = 0.2$)}} \\
+ACP $-$ oracle (schema only) & 0.615 & 0.527 & 2{,}489 \\
+ACP $-$ typed errors & 0.000 & 0.655 & 3{,}168 \\
+MCP + oracle + retry & 0.000 & 0.855 & 426 \\
+\midrule
+\multicolumn{4}{l}{\textit{Full protocol (Claude Haiku 4.5, $\varepsilon = 0.4$)}} \\
+\textbf{ACP (full)} & \textbf{0.000} & \textbf{0.900} & 4{,}832 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The baseline comparison reveals a clear hierarchy. Self-Refine reduces FCR from 0.400 to 0.100---self-critique catches many errors but not all, because the same model that generated wrong SQL also evaluates it (circular reasoning). LLM-as-Judge performs worse (FCR\,=\,0.167) despite using a separate evaluation call, because LLM-based judgment misses semantic errors that execution-based verification catches. Critically, \textbf{neither method achieves FCR\,=\,0.000 at any noise level}. Only methods with deterministic oracle verification (MCP+oracle+retry and ACP) achieve FCR\,=\,0.000. Among these, ACP's typed error feedback yields higher TCR (0.900) than MCP+oracle+retry (0.855) because structured error context enables directed self-correction rather than blind retry. Figure~\ref{fig:baseline_comparison} visualizes this hierarchy.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/baseline_comparison_final.pdf}
+\caption{Baseline comparison on InterCode-Spider SQL at $\varepsilon = 0.4$ (Claude Haiku 4.5): FCR (left) and TCR (right) across five verification strategies. Self-critique and LLM-judge reduce but do not eliminate false positives. Only deterministic oracle verification achieves FCR\,=\,0.000. ACP's session-level infrastructure (typed errors, persistent context) maximizes TCR among oracle-based methods.}
+\label{fig:baseline_comparison}
+\end{figure}
+
+\subsection{Multi-Step Error Cascade}
+\label{sec:multi-step}
+
+The single-step results establish that ACP prevents false commitments in isolation. The more consequential question is what happens in multi-step workflows where an error at step $k$ propagates to steps $k{+}1, \ldots, N$.
+
+Under a stateless protocol with per-step corruption probability $\varepsilon$, the probability that a $k$-step pipeline produces a correct final output is at most $(1 - \varepsilon)^k$, because each step independently risks committing a corrupted intermediate. A session-layer protocol that verifies each step before passing its output downstream maintains correctness at each stage.
+
+We evaluate a 4-step code-generation chain where each step depends on all prior outputs (10 trials per cell). Table~\ref{tab:pipeline} summarizes the results. ACP yield is flat at $k=1$--$3$ regardless of $\varepsilon$: the session verifier gates every commit. The ACP--MCP gap grows with depth: at $k=4$, $\varepsilon=0.6$, ACP yield\,=\,1.000 vs.\ MCP yield\,=\,0.100 (90-point gap). MCP's error compounds exponentially, consistent with the theoretical $(1-\varepsilon)^k$ lower bound. Figure~\ref{fig:yield_depth} visualizes the yield degradation.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Pipeline yield $\hat{Y}_k$ at depths $k \in \{1,2,3,4\}$ for ACP and MCP (10 trials per cell). ACP yield is flat at $k=1$--$3$ regardless of $\varepsilon$; MCP yield degrades exponentially with depth. Theo.\ column shows $(1-\varepsilon)^4$, the iid lower bound for MCP.}
+\label{tab:pipeline}
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Protocol} & $\boldsymbol{\varepsilon}$ & $\hat{Y}_{k=1}$ & $\hat{Y}_{k=2}$ & $\hat{Y}_{k=3}$ & $\hat{Y}_{k=4}$ & \textbf{Theo.} \\
+\midrule
+\multirow{4}{*}{ACP} & 0.0 & 1.000 & 1.000 & 1.000 & 0.900 & --- \\
+                     & 0.2 & 1.000 & 1.000 & 1.000 & 0.900 & --- \\
+                     & 0.4 & 1.000 & 1.000 & 1.000 & 0.900 & --- \\
+                     & 0.6 & 1.000 & 1.000 & 1.000 & 1.000 & --- \\
+\midrule
+\multirow{4}{*}{MCP} & 0.0 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+                     & 0.2 & 0.700 & 0.500 & 0.500 & 0.300 & 0.410 \\
+                     & 0.4 & 0.400 & 0.200 & 0.200 & 0.200 & 0.130 \\
+                     & 0.6 & 0.400 & 0.200 & 0.100 & 0.100 & 0.026 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/yield_vs_depth.png}
+\caption{Pipeline yield vs.\ depth for ACP and MCP at $\varepsilon \in \{0.0, 0.2, 0.4, 0.6\}$ ($k=1$--$4$, 10 trials per cell). ACP maintains near-perfect yield; MCP yield degrades exponentially, matching $(1-\varepsilon)^k$. At $k=4$, $\varepsilon=0.6$: ACP yield\,=\,1.000 vs.\ MCP yield\,=\,0.100.}
+\label{fig:yield_depth}
+\end{figure}
+
+\subsection{Key Findings}
+\label{sec:findings}
+
+\paragraph{Finding 1: ACP eliminates false commitments across all benchmarks, noise levels, and models.}
+Across all conditions tested, ACP achieves $\text{FCR} = 0.000$: no session that reaches the COMMITTED state contains an output that fails the execution oracle. This holds identically across three model families and four benchmarks (Tables~\ref{tab:cross_model},~\ref{tab:ablation}). The invariance is by design: ACP's verification loop prevents commitment of unverified outputs regardless of which model produces them. This holds even at extreme noise: at $\varepsilon = 1.0$ (every tool response corrupted), MCP commits 100\% false positives while ACP commits 100\% true positives after in-session recovery (Appendix~\ref{app:noise_sweep}).
+
+\paragraph{Finding 2: False commitments arise from task difficulty, not just injected noise.}
+On SWE-bench Verified, MCP commits all three outputs at $\varepsilon = 0.0$ despite 100\% oracle failure ($\text{FCR} = 1.0$). ACP correctly rejects all three, signaling that the task was not solved rather than committing incorrect patches. On TravelPlanner (180 trials), gpt-4o-mini cannot satisfy the planning constraints under either protocol ($\text{TCR} = 0.000$), but the protocols diverge in how they handle this failure: ACP correctly aborts every session ($\text{FCR} = 0.000$), while MCP commits catastrophically wrong plans---with 15--35 constraint violations each---80--100\% of the time ($\text{FCR} = 0.800\text{--}1.000$). This ``silent catastrophe'' is the most dangerous failure mode: the downstream consumer receives a confidently committed but fundamentally broken output with no signal that verification failed.
+
+\paragraph{Finding 3: ACP's reliability does not come at the expense of correctness.}
+With Claude Haiku 4.5, ACP achieves TCR\,=\,0.900 at $\varepsilon = 0.4$ with zero false positives (Table~\ref{tab:cross_model}). ACP does not suppress model capability but rather \textit{requires} that capability be channeled through verified outputs.
+
+\paragraph{Finding 4: The formalizability boundary.}
+When no deterministic oracle exists and ACP falls back to an LLM-as-judge verifier, ACP's advantage collapses. \textbf{Session-layer protocols are the right choice when correctness is formalizable; for open-ended tasks, neither protocol provides verification guarantees.} The Agentic Web's primary use cases---code generation, data pipelines, tool orchestration, constraint-satisfaction planning---all admit deterministic oracles.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/ablation_comparison.pdf}
+\caption{Ablation study: contribution of individual ACP components. Removing the execution oracle raises FCR from 0.000 to 0.615; removing typed errors preserves FCR but reduces TCR by 20 points. Self-Refine and LLM-Judge reduce but cannot eliminate false positives.}
+\label{fig:ablation_main}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pipeline_breakeven.png}
+\caption{Pipeline cost breakeven: ACP becomes cheaper than MCP in total compute at $K \geq 5$ steps for $\varepsilon=0.4$ and $K \geq 2$ steps for $\varepsilon=0.8$, because MCP's rework cost from false commits grows exponentially with depth.}
+\label{fig:breakeven_main}
+\end{figure}
+
+Additional per-benchmark tables (APPS, InterCode per-model, SWE-bench, TravelPlanner, noise sweep, token cost, InterCode SQL chains) and figures are reported in Appendix~\ref{app:detailed_results}.
+
+% =========================================
+% SECTION 5: DISCUSSION
+% =========================================
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{The role of model capability.}
+Our cross-model results (Table~\ref{tab:cross_model}) provide direct evidence that model capability improvements reduce the rate at which agents produce incorrect outputs from their own reasoning, but do not address cases where an agent receives a corrupted input from an external tool. MCP FCR remains 0.27--0.40 regardless of model family, confirming that the reliability gap is structural. Even granting that model-generated errors approach zero, multi-agent systems involve coordination across heterogeneous agents, tool providers, and execution environments that may fail for reasons unrelated to model capability.
+
+\paragraph{Protocol vs.\ middleware.}
+An alternative is to implement reliability at the middleware layer using frameworks like LangChain, AutoGen, or custom retry harnesses. Our ablation results (Table~\ref{tab:ablation}) illustrate that while middleware techniques like Self-Refine and LLM-as-Judge reduce false positives, they fail to eliminate them entirely because they lack access to the deterministic execution oracles enforced at the protocol boundary. The historical analogy here is instructive: before TCP standardized reliable byte-streaming, every application was forced to implement its own ad-hoc retry and ordering logic, leading to predictable interoperability failures.
+
+\paragraph{Oracle requirements.}
+ACP's zero-FCR guarantee depends on the availability of a deterministic execution oracle. Developers already write the verification artifacts that ACP uses as oracles: unit tests, integration tests, SQL validation queries, and constraint specifications. ACP gives these existing artifacts a protocol-level enforcement point. The ablation study (Table~\ref{tab:ablation}) quantifies this: removing the oracle entirely raises FCR from 0.000 to 0.615. Further discussion of oracle spectrum and provenance appears in Appendix~\ref{app:oracle_framing}.
+
+\paragraph{Scope and boundaries.}
+Stateless protocols remain preferable for read-only discovery, idempotent retrieval, and one-shot inference. The reliability argument applies specifically to non-idempotent, multi-step workflows where the false commitment failure mode is most consequential. The formalizability boundary (Finding~4) further refines this scope.
+
+% =========================================
+% SECTION 6: CONCLUSION
+% =========================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+The industry is converging on stateless, request-response protocols as the communication substrate for the \textit{Agentic Web} (\S\ref{sec:intro}). This paper has shown that this convergence embeds a structural reliability gap: stateless protocols cannot prevent false commitments under semantic noise, and this failure mode is independent of model capability.
+
+Our empirical evaluation confirms the structural nature of this gap across three dimensions. Under controlled fault injection, ACP achieves FCR = 0.000 at all noise levels while MCP's FCR scales linearly with $\varepsilon$; in multi-step pipelines, MCP's errors compound exponentially, producing a 90-percentage-point yield gap at 4 steps and $\varepsilon = 0.6$. On real benchmarks, the same structural gap appears without injected noise. Cross-model validation across three provider families confirms that ACP's zero-FCR guarantee is model-invariant, while more capable models achieve higher TCR under ACP. The token overhead of session-layer verification reduces to 2.7$\times$ per correct commit at high noise, and reverses entirely in multi-step pipelines.
+
+The central claim is bounded: protocol-level reliability guarantees are available, and necessary, for the class of agentic tasks with formalizable correctness criteria, which represents the core of the Agentic Web's value proposition. \textbf{Reliability must be a protocol-level requirement, not a property delegated to the layers above or below.}
+
+% =========================================
+% POST-CONCLUSION (UNLIMITED)
+% =========================================
+
+\section*{Limitations}
+\label{sec:limitations-post}
+
+Our evaluation spans four published benchmarks (APPS, InterCode-Spider, SWE-bench Verified, TravelPlanner) and three model families (GPT-4o-mini, Claude Haiku 4.5, Gemini 2.5 Flash), but several limitations remain.
+
+\paragraph{Oracle dependency.}
+ACP's zero false-positive guarantee depends on the availability of a deterministic execution oracle. With an LLM-as-judge verifier, ACP's FCR rose to 0.333 (worse than MCP's 0.000) and its token overhead increased to 23--32$\times$, demonstrating that when no oracle exists, ACP's advantage is lost (Finding~4). We bound this claim accordingly: protocol-level verification is the optimal design choice specifically when execution correctness is formalizable. Crucially, the core domains of the Agentic Web (code generation, data pipelines, SQL execution, tool orchestration, and constrained planning) all readily admit deterministic oracles.
+
+\paragraph{Token overhead.}
+ACP consumes approximately 16$\times$ more tokens than MCP per session in the low-noise regime ($\varepsilon = 0.0$). However, the relevant metric for reliability-critical systems is cost per \emph{correct} commit. At $\varepsilon = 0.8$, the effective cost gap narrows to 2.7$\times$ (Table~\ref{tab:eff_cost}). In multi-step pipelines, ACP becomes cheaper in total compute at $K \geq 5$ steps for $\varepsilon = 0.4$ and $K \geq 2$ steps for $\varepsilon = 0.8$.
+
+\paragraph{Synthetic Noise Model.}
+Our noise injection is programmatic, corrupting tool outputs deterministically rather than relying on stochastic, real-world tool failures. To ensure validity, we utilize \emph{semantic} corruption (e.g., off-by-one errors, negated booleans, flipped comparison operators) that directly mirrors observed failure modes in deployment \citep{qin2024tooluse,kokane2024spectool}. Our evaluated noise levels ($\varepsilon \in \{0.0\text{--}1.0\}$) bracket empirically documented real-world tool failure rates of 10--40\% \citep{cemri2025failures}.
+
+\paragraph{Benchmark coverage.}
+We do not evaluate on open-ended generation, summarization, dialogue, or creative tasks. Domains where no deterministic oracle exists and where our formalizability boundary result predicts no ACP advantage. This is not a gap but a consequence of the bounded claim.
+
+\paragraph{Correctness--completeness tradeoff.}
+ACP's zero-FCR comes at the cost of a lower commit rate: sessions that would be false positives under MCP are instead correctly classified as failures (ABORTED). This tradeoff is appropriate for high-stakes, multi-step workflows with irreversible side effects; a correctly identified failure is strictly preferable to a silent false commitment.
+
+\paragraph{Additional limitations.}
+We inject only one class of semantic noise; reasoning errors, coordination failures, adversarial prompt injection, and environmental uncertainty are not evaluated. The SWE-bench results are preliminary (partial task coverage). The pipeline depth experiment evaluates code-generation chains; multi-domain pipelines remain untested. The token cost analysis does not account for infrastructure overhead of maintaining session state at scale.
+
+\section*{Ethical Considerations}
+
+This work evaluates protocol-level reliability for multi-agent LLM systems using published benchmarks (APPS, InterCode-Spider, SWE-bench Verified, TravelPlanner) and does not involve human subjects, personally identifiable information, or sensitive data. The noise injection methodology is synthetic and does not simulate adversarial attacks against real systems. We acknowledge that deploying verification-gated protocols in production could introduce failure modes (e.g., excessive aborts on valid outputs with strict oracles) that require careful calibration. The token cost overhead of session-layer verification has environmental implications that should be weighed against the cost of propagating false commitments through downstream systems.
+
+% Do not include acknowledgements in the review version.
+% \section*{Acknowledgments}
+
+\bibliography{references}
+\bibliographystyle{acl_natbib}
+
+% =========================================
+% APPENDIX
+% =========================================
+\appendix
+
+\section{Detailed Experimental Results}
+\label{app:detailed_results}
+
+This appendix reports the full per-benchmark tables, figures, and analyses that support the key findings in \S\ref{sec:results}.
+
+\subsection{APPS Code Generation}
+\label{app:apps}
+
+Table~\ref{tab:apps} reports results on 40 APPS problems (20 introductory, 8 medium, 12 competition-level) under $\varepsilon \in \{0.0, 0.4\}$ with \texttt{gpt-4o-mini}. Across all conditions, ACP achieves $\text{FCR} = 0.000$: every committed output passes unit tests. MCP commits every output ($\text{commit rate} = 1.0$) but 70--75\% of those commits are false positives that fail the oracle.
+
+\begin{table}[t]
+\centering
+\small
+\caption{APPS code generation: ACP vs.\ MCP under semantic noise ($\varepsilon$). $n$ = sessions per condition. ACP never commits a false positive; MCP commits all outputs, of which 67--75\% are incorrect.}
+\label{tab:apps}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Protocol} & $\boldsymbol{\varepsilon}$ & \textbf{FCR}$\downarrow$ & \textbf{TCR}$\uparrow$ & \textbf{Commit} & \textbf{Tokens} \\
+\midrule
+\multicolumn{6}{c}{\textit{Introductory} ($n=20$)} \\
+\midrule
+ACP & 0.0 & 0.000 & 0.250 & 0.250 & 7{,}830 \\
+ACP & 0.4 & 0.000 & 0.250 & 0.250 & 7{,}801 \\
+MCP & 0.0 & 0.700 & 0.300 & 1.000 & 996 \\
+MCP & 0.4 & 0.750 & 0.250 & 1.000 & 1{,}547 \\
+\midrule
+\multicolumn{6}{c}{\textit{Medium} ($n=8$)} \\
+\midrule
+ACP & 0.0 & 0.000 & 0.375 & 0.375 & 6{,}800 \\
+ACP & 0.4 & 0.000 & 0.375 & 0.375 & 6{,}994 \\
+MCP & 0.0 & 0.750 & 0.250 & 1.000 & 752 \\
+MCP & 0.4 & 0.750 & 0.250 & 1.000 & 1{,}293 \\
+\midrule
+\multicolumn{6}{c}{\textit{Competition} ($n=12$)} \\
+\midrule
+ACP & 0.0 & 0.000 & 0.167 & 0.167 & 8{,}518 \\
+ACP & 0.4 & 0.000 & 0.167 & 0.167 & 8{,}338 \\
+MCP & 0.0 & 0.667 & 0.333 & 1.000 & 1{,}159 \\
+MCP & 0.4 & 0.750 & 0.250 & 1.000 & 1{,}717 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The key observation is that ACP's lower commit rate reflects the protocol working as designed: outputs that would be false positives under MCP are instead correctly classified as failures (TN) and the session terminates in ABORTED rather than silently committing a wrong answer. ACP's TCR is comparable to or matches MCP's TCR, meaning ACP does not sacrifice correctness---it sacrifices only false confidence.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/apps_fpr_comparison.pdf}
+\caption{APPS benchmark: false positive rate by protocol and task complexity (medium, competition at $\varepsilon=0.4$). ACP bars are at zero (FCR\,=\,0.000) across all conditions; MCP bars (red) show FCR\,=\,0.700--0.750, indicating that 70--75\% of MCP's committed outputs fail the execution oracle.}
+\label{fig:apps_fpr}
+\end{figure}
+
+\subsection{InterCode-Spider SQL: Per-Model Details}
+\label{app:intercode}
+
+Table~\ref{tab:intercode} reports results on 20 InterCode-Spider tasks under $\varepsilon \in \{0.0, 0.2, 0.4, 0.6\}$ (480 trials with \texttt{gpt-4o-mini}). ACP maintains $\text{FCR} = 0.000$ across all noise levels. MCP's FCR increases from 0.158 at $\varepsilon = 0.0$ to 0.433 at $\varepsilon = 0.6$, committing SQL queries with flipped comparison operators (e.g., \texttt{ASC} $\to$ \texttt{DESC}) that return plausible but incorrect result sets. Notably, MCP shows nonzero FCR even at $\varepsilon = 0.0$, indicating that the model's own errors are sufficient to produce false commitments without any injected corruption.
+
+\begin{table}[t]
+\centering
+\small
+\caption{InterCode-Spider SQL with \texttt{gpt-4o-mini} (480 trials: 20 tasks $\times$ 6 trials $\times$ 4 $\varepsilon$ levels). ACP: zero false positives at all noise levels. MCP FCR increases proportionally with $\varepsilon$.}
+\label{tab:intercode}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Protocol} & $\boldsymbol{\varepsilon}$ & \textbf{FCR}$\downarrow$ & \textbf{TCR}$\uparrow$ & \textbf{Commit} & \textbf{Tokens} \\
+\midrule
+ACP & 0.0 & 0.000 & 0.100 & 0.100 & 5{,}389 \\
+ACP & 0.2 & 0.000 & 0.067 & 0.067 & 5{,}294 \\
+ACP & 0.4 & 0.000 & 0.083 & 0.083 & 5{,}399 \\
+ACP & 0.6 & 0.000 & 0.017 & 0.017 & 5{,}610 \\
+\midrule
+MCP & 0.0 & 0.158 & 0.842 & 1.000 & 439 \\
+MCP & 0.2 & 0.258 & 0.742 & 1.000 & 432 \\
+MCP & 0.4 & 0.392 & 0.608 & 1.000 & 439 \\
+MCP & 0.6 & 0.433 & 0.567 & 1.000 & 444 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:intercode_claude} reports the same 20 tasks with \texttt{claude-haiku-4-5} (480 trials). The headline result: ACP achieves TCR\,=\,0.900 at $\varepsilon = 0.4$ with zero false positives---the strongest single result in our evaluation. Claude Haiku's higher base capability translates directly into higher TCR under ACP, while MCP's FCR follows the same $\varepsilon$-proportional pattern regardless of model capability.
+
+\begin{table}[t]
+\centering
+\small
+\caption{InterCode-Spider SQL with \texttt{claude-haiku-4-5} (480 trials: 20 tasks $\times$ 6 trials $\times$ 4 $\varepsilon$ levels). ACP achieves TCR\,=\,0.900 at $\varepsilon=0.4$ with zero false positives---substantially higher than \texttt{gpt-4o-mini} (Table~\ref{tab:intercode}), demonstrating that more capable models achieve higher correctness under ACP.}
+\label{tab:intercode_claude}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Protocol} & $\boldsymbol{\varepsilon}$ & \textbf{FCR}$\downarrow$ & \textbf{TCR}$\uparrow$ & \textbf{Commit} \\
+\midrule
+ACP & 0.0 & 0.000 & 0.633 & 0.633 \\
+ACP & 0.2 & 0.000 & 0.850 & 0.850 \\
+ACP & 0.4 & 0.000 & 0.900 & 0.900 \\
+ACP & 0.6 & 0.000 & 0.917 & 0.917 \\
+\midrule
+MCP & 0.0 & 0.050 & 0.950 & 1.000 \\
+MCP & 0.2 & 0.217 & 0.783 & 1.000 \\
+MCP & 0.4 & 0.400 & 0.600 & 1.000 \\
+MCP & 0.6 & 0.467 & 0.533 & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/intercode_full_dashboard.pdf}
+\caption{InterCode-Spider SQL results across noise levels (480 trials, \texttt{gpt-4o-mini}): (a) false commitment rate (FCR), (b) task completion rate, (c) commit rate. ACP maintains FCR\,=\,0.000 at all noise levels; MCP FCR increases proportionally with $\varepsilon$.}
+\label{fig:intercode_dashboard}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/intercode_claude_fpr.pdf}
+\caption{InterCode-Spider with Claude Haiku 4.5 (480 trials): FCR vs.\ $\varepsilon$. ACP maintains FCR\,=\,0.000 at all noise levels; MCP FCR increases from 0.050 to 0.467. The pattern is identical to GPT-4o-mini (Figure~\ref{fig:intercode_dashboard}), confirming model-invariance.}
+\label{fig:intercode_claude_fpr}
+\end{figure}
+
+\subsection{SWE-bench Verified}
+\label{app:swebench}
+
+Table~\ref{tab:swebench} reports preliminary results on 3 SWE-bench Verified instances (from \texttt{matplotlib}, \texttt{sphinx-doc}, and \texttt{django}). Even at $\varepsilon = 0.0$ (no injected noise), MCP commits all three outputs as correct despite all three failing the repository test suites ($\text{FCR} = 1.0$). ACP correctly rejects all three ($\text{FCR} = 0.0$). This demonstrates that ACP's verification loop catches failures that arise from task difficulty, not just injected corruption.
+
+\begin{table}[t]
+\centering
+\small
+\caption{SWE-bench Verified (preliminary, $n=3$, $\varepsilon=0.0$). MCP commits all outputs despite 100\% oracle failure; ACP rejects all.}
+\label{tab:swebench}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Protocol} & \textbf{FCR}$\downarrow$ & \textbf{TCR}$\uparrow$ & \textbf{Commit} & \textbf{Tokens} & \textbf{Retries} \\
+\midrule
+ACP & 0.000 & 0.000 & 0.000 & 9{,}449 & 4.0 \\
+MCP & 1.000 & 0.000 & 1.000 & 786 & 0.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/swebench_fpr_vs_epsilon.pdf}
+\caption{SWE-bench Verified: FCR vs.\ $\varepsilon$ (preliminary, $n=3$). MCP commits all outputs as correct despite 100\% oracle failure even at $\varepsilon=0.0$.}
+\label{fig:swebench_fpr}
+\end{figure}
+
+\subsection{TravelPlanner}
+\label{app:travelplanner}
+
+On TravelPlanner (180 trials with \texttt{gpt-4o-mini}), both protocols achieve TCR\,=\,0.000: the task exceeds the model's capability. The critical difference is how each protocol handles this failure. ACP correctly aborts all sessions (FCR\,=\,0.000), accurately signaling that no correct plan was produced. MCP commits incorrect plans 80--100\% of the time (FCR\,=\,0.800\text{--}1.000), presenting wrong itineraries as correct outputs. This is the ``silent catastrophe'' failure mode: the downstream consumer receives a confidently committed but incorrect plan with no signal that verification failed. When both protocols lack the capability to solve a task, the reliable protocol \textit{admits} failure; the stateless protocol \textit{conceals} it.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/travelplanner_confusion.pdf}
+\caption{TravelPlanner confusion breakdown (180 trials, \texttt{gpt-4o-mini}): ACP correctly classifies all sessions as TN (true negative --- task unsolvable, correctly aborted). MCP commits incorrect plans as FP across all noise levels.}
+\label{fig:travelplanner_confusion}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/travelplanner_fpr.pdf}
+\caption{TravelPlanner: FCR vs.\ $\varepsilon$ (180 trials, \texttt{gpt-4o-mini}). Both protocols achieve TCR\,=\,0.000 (task exceeds model capability), but MCP commits incorrect plans at FCR\,=\,0.800--1.000 while ACP correctly aborts all sessions.}
+\label{fig:travelplanner_fpr}
+\end{figure}
+
+\subsection{Noise Sweep across Synthetic Scenarios}
+\label{app:noise_sweep}
+
+
+To characterize the reliability gap at scale under controlled conditions, we additionally run a controlled noise sweep: 11 synthetic benchmark scenarios (HumanEval code generation, Spider SQL, ToolBench tool use) $\times$ 10 trials per ($\varepsilon$, protocol) at $\varepsilon \in \{0.0, 0.2, 0.4, 0.6, 0.8, 1.0\}$, totaling 550 trials per protocol. Table~\ref{tab:v5_sweep} reports the results. ACP achieves FCR = 0.000 at every noise level; MCP's FCR scales proportionally with $\varepsilon$ (ratio 0.95--1.11$\times$), confirming that structural-only validation provides zero semantic protection. At $\varepsilon = 0.0$, both protocols achieve TCR = 1.000, confirming no capability penalty from ACP's session layer on clean inputs. At $\varepsilon = 1.0$, MCP's TCR = 1.000 reflects 100\% false positives; ACP's TCR = 1.000 reflects 100\% true positives after in-session recovery.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Controlled noise sweep: FCR and TCR for ACP vs.\ MCP under varying semantic noise ($\varepsilon$). 11 scenarios $\times$ 10 trials per cell (550 trials per protocol). $\varepsilon = 1.0$ from validation run (7 scenarios $\times$ 5 trials).}
+\label{tab:v5_sweep}
+\begin{tabular}{llcc}
+\toprule
+\textbf{Noise ($\varepsilon$)} & \textbf{Protocol} & \textbf{FCR $\downarrow$} & \textbf{TCR} \\
+\midrule
+\multirow{2}{*}{0.0} & ACP & \textbf{0.000} & 1.000 \\
+                     & MCP & 0.000          & 1.000 \\
+\midrule
+\multirow{2}{*}{0.2} & ACP & \textbf{0.000} & 0.991 \\
+                     & MCP & 0.191          & 1.000 \\
+\midrule
+\multirow{2}{*}{0.4} & ACP & \textbf{0.000} & 0.991 \\
+                     & MCP & 0.445          & 1.000 \\
+\midrule
+\multirow{2}{*}{0.6} & ACP & \textbf{0.000} & 1.000 \\
+                     & MCP & 0.600          & 1.000 \\
+\midrule
+\multirow{2}{*}{0.8} & ACP & \textbf{0.000} & 1.000 \\
+                     & MCP & 0.836          & 1.000 \\
+\midrule
+\multirow{2}{*}{1.0\textsuperscript{$\dagger$}} & ACP & \textbf{0.000} & 1.000 \\
+                     & MCP & 1.000          & 1.000 \\
+\bottomrule
+\end{tabular}
+\vspace{0.3em}
+
+\footnotesize\textsuperscript{$\dagger$}At $\varepsilon=1.0$, MCP commits 100\% false positives; ACP commits 100\% true positives after in-session recovery. The FCR column captures the distinction TCR conceals.
+\end{table}
+
+\subsection{Token Cost Analysis}
+\label{app:token_cost}
+
+ACP consumes 5--10$\times$ more tokens per session than MCP on APPS (e.g., 7{,}801 vs.\ 1{,}547 on APPS introductory at $\varepsilon = 0.4$); on the controlled noise sweep the raw overhead is 13--16$\times$ (Table~\ref{tab:eff_cost}), reflecting the more complex multi-turn SQL scenarios. This overhead arises from contract negotiation, multi-round verification, and retry with session context. However, the effective cost per \textit{correct} commit favors ACP when MCP's false positives are accounted for. Table~\ref{tab:eff_cost} shows the effective token cost from the noise sweep: ACP's raw 16$\times$ overhead reduces to 2.7$\times$ per correct commit at $\varepsilon = 0.8$, because 83.6\% of MCP's sessions at that noise level buy nothing useful. At $\varepsilon = 1.0$, MCP produces zero correct commits; its effective cost is undefined. MCP's token cost is indistinguishable between sessions that commit correct vs.\ incorrect answers ($\approx$ 477--515 tokens in both cases)---MCP has no internal signal that it is about to commit a wrong answer. Accounting for downstream propagation cost, ACP becomes cheaper in total pipeline compute at $K \geq 5$ steps for $\varepsilon = 0.4$ and $K \geq 2$ steps for $\varepsilon = 0.8$. Figure~\ref{fig:token_cost} visualizes the token cost breakdown.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Effective token cost per correct commit (noise sweep data): avg\_tokens / P(correct). ACP's effective cost is flat because it always commits correctly. MCP's effective cost grows with noise; at $\varepsilon = 1.0$ it diverges to $\infty$.}
+\label{tab:eff_cost}
+\begin{tabular}{lrrrr}
+\toprule
+$\boldsymbol{\varepsilon}$ & \textbf{ACP eff.} & \textbf{MCP eff.} & \textbf{Raw gap} & \textbf{Eff.\ gap} \\
+\midrule
+0.0 & 6{,}783 & 500   & 13.6$\times$ & 13.6$\times$ \\
+0.2 & 7{,}598 & 619   & 15.0$\times$ & 12.3$\times$ \\
+0.4 & 7{,}848 & 900   & 15.6$\times$ & \phantom{0}8.7$\times$ \\
+0.6 & 8{,}220 & 1{,}243 & 16.5$\times$ & \phantom{0}6.6$\times$ \\
+0.8 & 8{,}231 & 3{,}072 & 16.4$\times$ & \phantom{0}2.7$\times$ \\
+1.0 & 8{,}518 & $\infty$ & ---          & $\infty$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/intercode_token_cost.pdf}
+\caption{Token cost analysis on InterCode-Spider: ACP's per-session overhead vs.\ correctness gains. The effective cost per correct commit converges as noise increases, because MCP's wasted tokens on false positives grow with $\varepsilon$.}
+\label{fig:token_cost}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pipeline_breakeven.png}
+\caption{Pipeline cost breakeven analysis: effective token cost per correct pipeline output as a function of pipeline depth $K$. At high noise ($\varepsilon \geq 0.4$), ACP's per-session overhead is offset by MCP's exponentially growing rework cost, making ACP cheaper in total pipeline compute at $K \geq 5$ for $\varepsilon=0.4$ and $K \geq 2$ for $\varepsilon=0.8$.}
+\label{fig:pipeline_breakeven}
+\end{figure}
+
+\subsection{InterCode SQL Chain Experiments}
+\label{app:intercode_chains}
+
+To validate the pipeline depth effect on real benchmark tasks, we chain InterCode-Spider SQL queries into $k$-step pipelines ($k \in \{2,3\}$, 960 total trials) where each step's output serves as context for the next. Table~\ref{tab:intercode_chains} reports the results; Figure~\ref{fig:intercode_chains} visualizes the yield curves. At moderate noise ($\varepsilon=0.4$), ACP maintains a 2--2.2$\times$ yield advantage; at high noise ($\varepsilon=0.6$), the advantage grows to 3--5.3$\times$ as MCP's error cascade compounds across steps. MCP yield closely tracks the theoretical $(1-\varepsilon)^k$ prediction, confirming that each step fails independently without protocol-level verification.
+
+\begin{table}[t]
+\centering
+\small
+\caption{InterCode-Spider SQL chain yield (960 trials). ACP maintains higher yield through oracle-verified commits at each step. MCP yield degrades with depth, tracking the theoretical $(1-\varepsilon)^k$ bound.}
+\label{tab:intercode_chains}
+\begin{tabular}{llccc}
+\toprule
+$k$ & $\boldsymbol{\varepsilon}$ & \textbf{ACP yield} & \textbf{MCP yield} & \textbf{Advantage} \\
+\midrule
+2 & 0.4 & 0.600 & 0.300 & 2.0$\times$ \\
+2 & 0.6 & 0.700 & 0.233 & 3.0$\times$ \\
+3 & 0.4 & 0.367 & 0.167 & 2.2$\times$ \\
+3 & 0.6 & 0.533 & 0.100 & 5.3$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/intercode_chains_yield_vs_depth.pdf}
+\caption{InterCode-Spider SQL chain yield vs.\ pipeline depth (960 trials). ACP yield degrades gracefully with depth; MCP yield tracks $(1-\varepsilon)^k$. At $k=3$, $\varepsilon=0.6$: ACP yield\,=\,0.533 vs.\ MCP yield\,=\,0.100 (5.3$\times$ advantage).}
+\label{fig:intercode_chains}
+\end{figure}
+
+The multi-step setting is where the distinction between application-level and protocol-level state becomes most consequential. InterCode-Spider tasks are inherently multi-turn: the agent issues a SQL query, receives execution feedback, and refines its query---a pipeline of reasoning steps where each depends on the previous step's output. SWE-bench instances require multi-file edits where a patch to one file may break imports in another, creating implicit multi-step dependencies. TravelPlanner requires sequential decisions (flight $\to$ hotel $\to$ activities) where an invalid early choice invalidates all downstream plans.
+
+\subsection{Additional Figures}
+\label{app:additional_figures}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/multi_dataset_fpr_summary.pdf}
+\caption{False commitment rates (FCR) across three benchmarks. ACP achieves FCR\,=\,0.000 across all datasets and noise levels, while MCP FCR scales with noise level $\varepsilon$.}
+\label{fig:fpr_summary}
+\end{figure}
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/ablation_comparison.pdf}
+\caption{Ablation study: contribution of individual ACP components. Removing the execution oracle collapses reliability to MCP-level FCR; removing typed errors preserves correctness but reduces recovery rate.}
+\label{fig:ablation}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/intercode_claude_triptych.pdf}
+\caption{Token efficiency on InterCode-Spider with Claude Haiku 4.5: (A) raw token cost per trial, (B) probability of correct commit, (C) effective cost per correct commit. ACP's effective cost per correct commit is 4,800--5,300 tokens; MCP's rises from 880 to 1,570 as noise increases, but MCP's ``cheap'' cost buys increasingly wrong outputs.}
+\label{fig:claude_triptych}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/intercode_chains_yield.pdf}
+\caption{InterCode SQL chain yield vs.\ pipeline depth (480 clean trials, k=2,3). ACP yield exceeds MCP at all noise levels; the gap widens with both depth and noise. At k=3, $\varepsilon$=0.6, ACP achieves 5.3$\times$ the yield of MCP. Dashed lines show theoretical MCP bound $(1{-}\varepsilon)^k$.}
+\label{fig:chains_yield}
+\end{figure}
+
+\section{Oracle Framing}
+\label{app:oracle_framing}
+
+\input{oracle_framing}
+
+\section{Illustrative Architecture: ACP Contract-Centric Session Lifecycle}
+\label{app:architecture}
+
+The following describes one possible architectural realization of the design principles in \S\ref{sec:principles}. This section is not load-bearing for the central claim; it illustrates that the three principles are technically realizable in a coherent design.
+
+\subsection{Central Contract Store (CCS)}
+
+To operationalize session-level reliability, we introduce a \textit{Contract-Centric Session Lifecycle} anchored by a centralized protocol component, the \textbf{Central Contract Store (CCS)}. The CCS is a logical repository that persists shared contract state, negotiation history, and session metadata across agent interactions. It maintains: (i) the current contract specification, (ii) its revision history, (iii) agreement and validation states, and (iv) cached contextual artifacts generated during execution.
+
+\subsection{Contract Initialization and Negotiation}
+
+Each session begins with the requesting agent transmitting an initial \texttt{CONTRACT} payload alongside the task specification. The responding agent acknowledges through a two-phase interpretation:
+\begin{enumerate}
+    \item \textbf{Capability Verification (Boolean):} A signal indicating whether the agent can satisfy the contract as stated.
+    \item \textbf{Semantic Interpretation (Text):} A structured description of the agent's understanding of the task, constraints, and limitations.
+\end{enumerate}
+If the interpretation deviates from the intended contract semantics, the contract enters a renegotiation phase.
+
+\subsection{Contract Agreement, Execution, and Bounded Retries}
+
+Once mutual agreement is reached, the finalized contract is committed to the CCS and becomes immutable for the remainder of the session unless explicitly revised. After execution, the responding agent's result is verified against the contract. Verification failure triggers a \emph{contract update} written as a new CCS revision. A strict maximum revision limit prevents unbounded execution. During execution, the responding agent may emit a \texttt{HOLD} state to preserve session liveness without triggering retries or timeouts.
+
+\subsection{Session Termination Semantics}
+
+A session concludes in one of two terminal states:
+\begin{enumerate}[label=(\roman*)]
+    \item \textbf{COMMITTED}, upon verified contract satisfaction, or
+    \item \textbf{ABORTED}, upon exceeding retry limits or explicit termination by the requesting agent.
+\end{enumerate}
+
+In both cases, the CCS retains the full contract and execution history for downstream auditing and accountability.
+
+\section{Detailed ACP Session Trace (Contract Negotiation)}
+\label{app:trace_negotiation}
+
+The following trace illustrates an ACP session handling both semantic ambiguity during negotiation and a field-injection error during execution.
+
+\begin{tcolorbox}[colback=gray!5,colframe=black!75,title=Session Trace: Contract Negotiation and Recovery]
+\small
+\textbf{PHASE 1: NEGOTIATION} \\
+\texttt{[04:02:36]} \textbf{CCS:} Status \texttt{NEGOTIATING}. Contract Rev 1 issued. \\
+\texttt{[04:02:38]} \textbf{Recipient:} Proposed Plan: \textit{``Create JSON representing product order.''} \\
+\texttt{[04:02:40]} \textbf{Caller:} \texttt{REJECT}. Reason: Plan too vague; missing implementation details. \\
+\texttt{[04:02:41]} \textbf{CCS:} \textbf{Contract Updated $\rightarrow$ Rev 2}. (Requires code snippet + validation logic). \\
+\texttt{[04:02:45]} \textbf{Recipient:} Revised plan with implementation details. \\
+\texttt{[04:02:48]} \textbf{Caller:} \texttt{APPROVE}. Plan aligns with Rev 2 requirements. \\
+\texttt{[04:02:48]} \textbf{CCS:} Status \texttt{EXECUTING}.
+
+\vspace{1em}
+\textbf{PHASE 2: EXECUTION \& FAULT RECOVERY} \\
+\texttt{[04:02:50]} \textbf{Recipient:} Attempt 1 Output: \texttt{\{"product\_id": "abc-123"\}} \\
+\textit{(Note: System injected \texttt{missing\_required\_field} error)} \\
+\texttt{[04:02:52]} \textbf{Caller:} \texttt{UPDATE}. Missing mandatory fields \texttt{quantity} and \texttt{price\_usd}. \\
+\texttt{[04:02:53]} \textbf{CCS:} \textbf{Contract Updated $\rightarrow$ Rev 3}. \\
+\texttt{[04:02:58]} \textbf{Recipient:} Attempt 2 Output: [Full schema coverage]. \\
+\texttt{[04:03:02]} \textbf{Caller:} \texttt{COMMIT}. Output satisfies schema and Rev 3 post-conditions. \\
+\texttt{[04:03:02]} \textbf{CCS:} Status \texttt{COMMITTED}. \\
+
+\vspace{0.5em}\hrule\vspace{0.5em}
+
+\textbf{Data Insight:} The session survived a semantic rejection (Phase 1) and a syntactic injection error (Phase 2), converging via two protocol-managed loops.
+\end{tcolorbox}
+
+\section{Detailed ACP Session Trace (Tool Recovery)}
+\label{app:trace_tool_recovery}
+
+The following trace shows ACP's persistence when faced with hallucinated tool names and environmental noise.
+
+\begin{tcolorbox}[colback=gray!5,colframe=black!75,title=Session Trace: Tool Name Recovery]
+\small
+\textbf{PHASE 1: NEGOTIATION} \\
+\texttt{[04:15:10]} \textbf{CCS:} Status \texttt{NEGOTIATING}. Contract Rev 1: Fetch user profile and format as JSON. \\
+\texttt{[04:15:15]} \textbf{Recipient:} AGREED. Goal is to retrieve and structure user data. \\
+\texttt{[04:15:18]} \textbf{Caller:} \texttt{APPROVE}. \\
+\texttt{[04:15:18]} \textbf{CCS:} Status \texttt{EXECUTING}.
+
+\vspace{1em}
+\textbf{PHASE 2: EXECUTION \& TOOL-CALL RECOVERY} \\
+\texttt{[04:15:22]} \textbf{Recipient:} Attempt 1 Output: \texttt{get\_usr\_data(id="123")} \\
+\textit{(Note: Tool \texttt{get\_usr\_data} does not exist in available toolset)} \\
+\texttt{[04:15:25]} \textbf{Caller:} \texttt{UPDATE}. Invalid tool call. Available tools: \texttt{fetch\_user\_profile}. \\
+\texttt{[04:15:26]} \textbf{CCS:} \textbf{Contract Updated $\rightarrow$ Rev 2}. \\
+\texttt{[04:15:32]} \textbf{Recipient:} Attempt 2 Output: \texttt{fetch\_user\_profile(user\_id="123")} \\
+\textit{(Note: Environmental noise corrupts output syntax)} \\
+\texttt{[04:15:35]} \textbf{Caller:} \texttt{UPDATE}. Syntax error in response. \\
+\texttt{[04:15:36]} \textbf{CCS:} \textbf{Contract Updated $\rightarrow$ Rev 3}. \\
+\texttt{[04:15:45]} \textbf{Recipient:} Attempt 3 Output: \texttt{\{"user\_id": "123", "status": "active"\}} \\
+\texttt{[04:15:50]} \textbf{Caller:} \texttt{COMMIT}. Valid tool output and schema adherence. \\
+\texttt{[04:15:50]} \textbf{CCS:} Status \texttt{COMMITTED}. \\
+\vspace{0.5em}\hrule\vspace{0.5em}
+\textbf{Session Metrics:} Total Steps: 11 | Update Overhead: 721 tokens | Result: SUCCESS
+\end{tcolorbox}
+
+\section{Scalability and Latent Communication}
+\label{app:scalability}
+
+\paragraph{Scalability considerations.}
+Stateful protocols introduce infrastructure complexity relative to stateless REST architectures \citep{reflectionsOnREST,lbscalabilityachievingright}. Session affinity complicates horizontal scaling and load balancing. However, the relevant comparison is not between stateful and stateless architectures in general, but between the cost of maintaining session state and the cost of propagating false commitments through multi-step pipelines. The pipeline depth results (Table~\ref{tab:pipeline}) show that MCP's error compounds exponentially with depth: at $k=4$ steps and $\varepsilon=0.6$, MCP yield drops to 0.100 while ACP maintains 1.000. The infrastructure cost of session state is a fixed investment; the cost of undetected errors grows with pipeline depth and system scale. For non-idempotent, multi-step workflows with irreversible side effects---the regime where agentic systems differ most sharply from traditional microservices---this tradeoff favors statefulness.
+
+\paragraph{Latent communication.}
+Recent work on latent space communication \citep{zou2025latentcollaborationmultiagentsystems,zheng2025thoughtcommunicationmultiagentcollaboration} raises the question of whether explicit symbolic protocols are necessary at all. Latent communication can improve bandwidth and convergence speed in homogeneous agent settings, but it addresses a different problem: intent transfer fidelity, not output verification. Agentic ecosystems are heterogeneous (embeddings from one model are not interpretable by another), and atomic task completion requires contractual verification that symbolic protocols provide. The two approaches are complementary: latent channels for efficient communication within trusted boundaries, symbolic session protocols for verified commitment across organizational boundaries.
+
+\end{document}
