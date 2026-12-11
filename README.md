@@ -3,6 +3,8 @@
 Proof-of-concept implementation for the EMNLP 2026 position paper:
 **"Position: Reliability Is a Necessary Requirement for the Agentic Web"**
 
+**Preprint:** https://arxiv.org/html/2612.16953v1
+
 ---
 
 ## What This Is
